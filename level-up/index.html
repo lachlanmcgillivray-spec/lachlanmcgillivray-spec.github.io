@@ -46,12 +46,22 @@ h1 span{color:var(--lemon)}
 .head{position:relative;z-index:1}
 main{position:relative;z-index:1;max-width:1040px;margin-left:auto;margin-right:auto;box-shadow:0 -6px 30px rgba(0,0,0,.25)}
 nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:0 0 18px 18px}
+.fitbar{background:var(--soft);border-radius:18px;padding:10px 12px;margin-bottom:14px}
+.fitrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fitlogo{font-weight:bold;font-size:17px;margin-right:auto}
+.who{display:flex;gap:4px;align-items:center;font-size:14px;color:var(--muted)}
+.who button{border:0;border-radius:14px;min-height:40px;padding:0 12px;background:#fff;font:inherit;font-weight:bold;color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 2px var(--line)}
+.who button.on{background:var(--ink);color:#fff;box-shadow:none}
+.btn:disabled{opacity:.5;cursor:default}
+.fitmsg{margin:6px 0 0}
+.fitset{margin-top:10px}.fitset h3{margin:14px 0 4px;font-size:18px}.fitset .mrow input{width:90px}
+.steps{padding-left:22px;margin:6px 0}.steps li{margin:6px 0}.fitset code{font-size:13px;background:#fff;border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
+.fitline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}.fitline b{flex-basis:100%;font-size:12px;color:var(--teal)}
 .kcal{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}.kcal .f{margin:6px 0 2px}.kcal input{max-width:200px}
 .src{font-size:12px;font-weight:bold;background:#e3f6f1;color:var(--teal);border-radius:8px;padding:2px 8px}
 .sync-help{margin:16px 0}.sync-help ol,.sync-help ul{margin:6px 0 10px;padding-left:22px}.sync-help li{margin:4px 0}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#fff;border-radius:10px;padding:10px;overflow-wrap:anywhere}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);z-index:40;background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;font-weight:bold;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .3s}
-#toast.on{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);z-index:40;background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;font-weight:bold;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .3s,visibility .3s;visibility:hidden}
+#toast.on{transform:translate(-50%,0);visibility:visible}
 h1{text-shadow:0 2px 12px rgba(0,0,0,.45)}
 .weeks{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}
 .weeks button,.weeks a{flex:none;border:0;border-radius:14px;padding:7px 12px;min-height:44px;background:rgba(0,0,0,.35);color:#fff;font:inherit;font-weight:bold;font-size:14px;cursor:pointer;text-decoration:none;line-height:1.15;display:flex;flex-direction:column;justify-content:center}
@@ -301,6 +311,7 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="hero" id="hero"></div>
@@ -328,6 +339,7 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
 <main><div class="wrap">
 
 <section id="s-today">
+  <div class="fitbar" id="fitbar"></div>
   <div class="days" id="days"></div>
   <h2 id="dayTitle"></h2>
   <p class="lead">Tap a meal to see the recipe or swap it, just for you or for both. Tick missions as you go. XP rewards steady habits, not perfect days.</p>
@@ -877,7 +889,8 @@ function renderToday() {
       <p class="sub2">Collect them all · ${got} of ${MISSIONS.length}</p><div class="gems">${gems}</div>
       ${pf ? `<div class="perfect">Perfect day! +${PERFECT_XP} bonus XP</div>` : got === MISSIONS.length && !clean(p.id, d) ? `<p class="key">All icons collected, but an off-plan meal blocks the perfect-day bonus.</p>` : `<p class="key">Med meals collects itself after two ✓ meals below. Tap the others as you do them.</p>`}
       <p class="sub2">What I ate</p><p class="key">✓ ate the plan (or my swap) · ≈ off plan −5 · ✗ junk or fast food −20 (snack −10)</p>${meals}
-      <div class="kcal">${field(`kcal.${p.id}.${d}`, 'Calories today (optional)', 'number')}${get(`kcalsrc.${p.id}.${d}`) === 'health' ? '<span class="src">From Apple Health</span>' : ''}</div>
+      ${fitLine(p.id, d)}
+      <div class="kcal">${field(`kcal.${p.id}.${d}`, 'Calories today (optional)', 'number')}${get(`kcalsrc.${p.id}.${d}`) === 'health' ? '<span class="src">From Apple Health</span>' : get(`kcalsrc.${p.id}.${d}`) === 'fitbit' ? '<span class="src">From Fitbit</span>' : ''}</div>
     </div>`; }).join('');
   $('walks').innerHTML = PEOPLE.map(p => { const n = walksDone(p.id);
     return `<div class="walks"><b>${p.name}</b>${[1,2,3,4,5].map(k => `<button class="walk ${k <= n ? 'on' : ''}" data-walk="${p.id}" data-n="${k}" aria-label="Walk ${k}">${k}</button>`).join('')}${n >= 5 ? ' <span>+150 XP!</span>' : ''}</div>`; }).join('');
@@ -1482,7 +1495,146 @@ function renderKidGroceries() {
   $('gKids').innerHTML = ks.length ? `<div class="kidsum"><h3>For Ethan and Fynn’s picks</h3><p style="margin:0">${ks.map(k => `${esc(k)} ×${c[k]}`).join(' · ')}</p></div>` : '';
 }
 function renderCalLinks() { const el = $('calLinks'); if (el) el.innerHTML = PEOPLE.map(p => `<b>${p.name}:</b> ${esc(location.origin + location.pathname)}#cal-${p.id}-0000`).join('<br>'); }
-function renderAll() { renderCalLinks(); renderHeader(); renderRecipes(); renderPlan(); renderPlayers(); renderCards(); checkMilestones(); renderToday(); renderKids(); renderKidGroceries(); renderMenu(); if (sheetSlot >= 0 && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#panel input'))) renderSheet(); renderGroceries(); renderPrep(); renderReview(); }
+/* ---------- Fitbit (Google Health API) ---------- */
+// Each of you taps "Sync my Fitbit"; Google asks you to approve; this page then reads the week's data
+// straight from Google (nothing goes through any other server) and saves a summary to the shared week.
+const FIT_SCOPES = ['activity_and_fitness', 'health_metrics_and_measurements', 'sleep', 'nutrition'].map(s => `https://www.googleapis.com/auth/googlehealth.${s}.readonly`).join(' ');
+const HAPI = 'https://health.googleapis.com/v4/users/me/dataTypes/';
+const FIT_DEFAULTS = {steps: 7500, azm: 20, sleep: 7, water: 2, boss: 15};
+const fitCfg = () => (SETUP.fitbit || {});
+const fitTh = () => Object.assign({}, FIT_DEFAULTS, fitCfg().th || {});
+let ME = lsGet('levelup_me', {id: ''}).id, fitBusy = false, fitMsg = '', fitOpen = false, fitToken = null, fitExp = 0;
+function putMany(obj) {
+  // several changes at once: one redraw, one save
+  let merged = {};
+  Object.keys(obj).forEach(p => { setLocal(p, obj[p]); merged = deepMerge(merged, nest(p, obj[p])); });
+  cache(); renderAll();
+  if (docRef) docRef.set(merged, {merge: true}).catch(err => offline(err));
+  else { pending = deepMerge(pending, merged); savePending(); }
+}
+function getToken(clientId) {
+  return new Promise((res, rej) => {
+    if (fitToken && Date.now() < fitExp - 60000) return res(fitToken);
+    if (!window.google || !google.accounts || !google.accounts.oauth2) return rej(new Error('Google sign-in did not load. Check your connection and try again.'));
+    const tc = google.accounts.oauth2.initTokenClient({client_id: clientId, scope: FIT_SCOPES,
+      callback: r => { if (r.error) return rej(new Error(r.error_description || r.error)); fitToken = r.access_token; fitExp = Date.now() + (+r.expires_in || 3600) * 1000; res(fitToken); },
+      error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed before finishing.' : (e && (e.message || e.type)) || 'Sign-in was cancelled.'))});
+    tc.requestAccessToken({prompt: ''});
+  });
+}
+async function hreq(path, token, body) {
+  const r = await fetch(HAPI + path, body ? {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {headers: {Authorization: 'Bearer ' + token}});
+  if (!r.ok) { let t = ''; try { t = (await r.json()).error.message; } catch (e) {} throw new Error(`${path.split('/')[0]}: ${r.status}${t ? ' ' + t : ''}`); }
+  return r.json();
+}
+const civ = d => ({date: {year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate()}});
+const dayFromYMD = o => o && o.year ? DAYS[Math.round((new Date(o.year, o.month - 1, o.day) - START) / 864e5)] : undefined;
+const dayFromTime = t => { if (!t) return; const x = new Date(t); return DAYS[Math.floor((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - START) / 864e5)]; };
+function leaves(o, path, out) { out = out || []; if (o && typeof o === 'object') { for (const k in o) leaves(o[k], path ? path + '.' + k : k, out); } else if (o !== null && o !== '' && typeof o !== 'boolean' && !isNaN(+o)) out.push([path, +o]); return out; }
+function pick(o, re, not) { const l = leaves(o).filter(([p]) => re.test(p) && !(not && not.test(p))); return l.length ? l[0][1] : null; }
+const valueOf = p => { const e = Object.entries(p).find(([k, v]) => !/^civil/i.test(k) && v && typeof v === 'object'); return e ? e[1] : {}; };
+async function rollup(type, token) {
+  const j = await hreq(type + '/dataPoints:dailyRollUp', token, {range: {start: civ(START), end: civ(addDays(START, 7))}, windowSizeDays: 1});
+  return (j.rollupDataPoints || []).map(p => ({d: dayFromYMD(p.civilStartTime && p.civilStartTime.date), v: valueOf(p)})).filter(x => x.d);
+}
+const ymd = d => iso(d);
+async function fitSync(pid) {
+  const cid = (fitCfg().clientId || '').trim();
+  if (!cid) { fitOpen = true; renderFit(); return; }
+  fitBusy = true; fitMsg = 'Asking Google…'; renderFit();
+  let token;
+  try { token = await getToken(cid); } catch (e) { fitBusy = false; fitMsg = '⚠️ ' + e.message; renderFit(); return; }
+  fitMsg = 'Reading your Fitbit data…'; renderFit();
+  const D = {}, errs = []; DAYS.forEach(d => { D[d] = {}; });
+  const S0 = ymd(START), S7 = ymd(addDays(START, 7)), S8 = ymd(addDays(START, 8));
+  const jobs = [
+    rollup('steps', token).then(a => a.forEach(x => { D[x.d].steps = pick(x.v, /count/i) ?? pick(x.v, /./); })),
+    rollup('active-zone-minutes', token).then(a => a.forEach(x => { const s = leaves(x.v).filter(([p]) => /sum|minutes/i.test(p)).reduce((t, [, n]) => t + n, 0); D[x.d].azm = Math.round(s); })),
+    rollup('hydration-log', token).then(a => a.forEach(x => { const ml = pick(x.v, /millilit|ml\b|volume/i); if (ml != null) D[x.d].water = Math.round(ml); })),
+    rollup('nutrition-log', token).then(a => a.forEach(x => { const k = pick(x.v, /energy.*kcal|kcal/i, /fat/i); if (k != null) D[x.d].kcal = Math.round(k); })),
+    hreq(`sleep/dataPoints?pageSize=25&filter=${encodeURIComponent(`sleep.interval.civil_end_time >= "${S0}" AND sleep.interval.civil_end_time < "${S8}"`)}`, token).then(j => (j.dataPoints || []).forEach(p => {
+      const s = p.sleep || valueOf(p), iv = s.interval || {}, d = dayFromYMD(iv.civilEndTime && iv.civilEndTime.date) || dayFromTime(iv.endTime);
+      const m = s.summary && s.summary.minutesAsleep != null ? +s.summary.minutesAsleep : null;
+      if (d && m != null) D[d].sleep = (D[d].sleep || 0) + m; })),
+    hreq(`exercise/dataPoints?pageSize=25&filter=${encodeURIComponent(`exercise.interval.civil_start_time >= "${S0}" AND exercise.interval.civil_start_time < "${S7}"`)}`, token).then(j => (j.dataPoints || []).forEach(p => {
+      const s = p.exercise || valueOf(p), iv = s.interval || {}, d = dayFromYMD(iv.civilStartTime && iv.civilStartTime.date) || dayFromTime(iv.startTime);
+      const min = iv.startTime && iv.endTime ? Math.round((new Date(iv.endTime) - new Date(iv.startTime)) / 60000) : 0;
+      if (d) { D[d].ex = (D[d].ex || 0) + 1; D[d].exMin = (D[d].exMin || 0) + min; } })),
+    hreq('daily-resting-heart-rate/dataPoints?pageSize=31', token).then(j => (j.dataPoints || []).forEach(p => {
+      const v = p.dailyRestingHeartRate || Object.values(p).find(x => x && typeof x === 'object' && x.beatsPerMinute != null); if (!v) return;
+      const d = dayFromYMD(v.date); if (d) D[d].rhr = Math.round(+v.beatsPerMinute); }))
+  ].map(pr => pr.catch(e => errs.push(e.message)));
+  await Promise.all(jobs);
+  // turn the numbers into ticks (only ever adds ticks; never removes one you made)
+  const th = fitTh(), out = {}; let n = 0, bossDays = 0;
+  DAYS.forEach(d => {
+    const x = D[d]; if (!Object.keys(x).length) return; n++;
+    out[`fit.${pid}.${d}`] = Object.assign(x, {at: Date.now()});
+    if ((x.steps || 0) >= th.steps || (x.azm || 0) >= th.azm || (x.exMin || 0) >= 20) { if (!get(`xp.${pid}.${d}.walk`)) { out[`xp.${pid}.${d}.walk`] = true; out[`fitxp.${pid}.${d}.walk`] = true; } }
+    if ((x.sleep || 0) >= th.sleep * 60) { if (!get(`xp.${pid}.${d}.sleep`)) { out[`xp.${pid}.${d}.sleep`] = true; out[`fitxp.${pid}.${d}.sleep`] = true; } }
+    if ((x.water || 0) >= th.water * 1000) { if (!get(`xp.${pid}.${d}.water`)) { out[`xp.${pid}.${d}.water`] = true; out[`fitxp.${pid}.${d}.water`] = true; } }
+    if (x.kcal > 0 && (!get(`kcal.${pid}.${d}`) || ['fitbit', 'health'].includes(get(`kcalsrc.${pid}.${d}`)))) { out[`kcal.${pid}.${d}`] = String(x.kcal); out[`kcalsrc.${pid}.${d}`] = 'fitbit'; }
+    if ((x.azm || 0) >= th.boss || (x.exMin || 0) >= th.boss) bossDays++;
+  });
+  if (Math.min(5, bossDays) > walksDone(pid)) out[`walks.${pid}`] = Math.min(5, bossDays);
+  out[`fitsync.${pid}`] = Date.now();
+  putMany(out);
+  fitBusy = false;
+  fitMsg = (n ? `✓ Synced ${n} day${n === 1 ? '' : 's'} for ${PEOPLE.find(p => p.id === pid).name}.` : 'Connected, but Google had no data for this week yet.') + (errs.length ? ` Some data couldn't be read: ${errs.join('; ')}` : '');
+  renderFit();
+}
+function fitLine(pid, d) {
+  const x = get(`fit.${pid}.${d}`); if (!x) return '';
+  const h = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`, bits = [];
+  if (x.steps != null) bits.push(`👟 ${Math.round(x.steps).toLocaleString('en-CA')} steps`);
+  if (x.azm != null) bits.push(`💓 ${x.azm} active zone min`);
+  if (x.ex) bits.push(`🏃 ${x.ex} workout${x.ex > 1 ? 's' : ''}${x.exMin ? ` · ${x.exMin} min` : ''}`);
+  if (x.sleep != null) bits.push(`😴 ${h(x.sleep)} asleep`);
+  if (x.rhr != null) bits.push(`❤️ ${x.rhr} bpm resting`);
+  if (x.water != null) bits.push(`💧 ${(x.water / 1000).toFixed(1)} L water`);
+  if (x.kcal != null) bits.push(`🍽️ ${x.kcal.toLocaleString('en-CA')} kcal logged`);
+  return bits.length ? `<div class="fitline"><b>From Fitbit</b>${bits.map(b => `<span>${b}</span>`).join('')}</div>` : '';
+}
+function renderFit() {
+  const el = $('fitbar'); if (!el) return;
+  const a = document.activeElement; if (a && a.closest && a.closest('#fitbar') && a.matches('input')) return;
+  const cid = (fitCfg().clientId || '').trim(), th = fitTh();
+  const last = ME ? get(`fitsync.${ME}`) : 0;
+  const ago = last ? (() => { const m = Math.round((Date.now() - last) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; })() : '';
+  el.innerHTML = `<div class="fitrow"><span class="fitlogo">⌚ Fitbit</span>
+      ${cid ? `<span class="who">I'm ${PEOPLE.map(p => `<button data-me="${p.id}" class="${ME === p.id ? 'on' : ''}">${p.name}</button>`).join('')}</span>
+      <button class="btn go" id="fitGo" ${fitBusy || !ME ? 'disabled' : ''}>${fitBusy ? 'Syncing…' : 'Sync my Fitbit'}</button>` : `<span class="key" style="margin:0">Not connected yet.</span>`}
+      <button class="btn edit" id="fitSet">${fitOpen ? 'Close' : cid ? 'Settings' : 'Set up'}</button></div>
+    ${fitMsg ? `<p class="key fitmsg">${esc(fitMsg)}</p>` : ''}${!fitMsg && ago ? `<p class="key fitmsg">Last synced ${ago}.</p>` : ''}${cid && !ME ? '<p class="key fitmsg">Tap your name first. This phone will remember it.</p>' : ''}
+    ${fitOpen ? `<div class="fitset">
+      <h3>Fitbit sync settings</h3>
+      <p class="key">These apply to both of you. Syncing only ever adds ticks. It never removes one you made.</p>
+      <div class="mrow"><label class="pts">Walk icon at <input type="number" data-fth="steps" value="${th.steps}" min="0" step="500"> steps</label><label class="pts">or <input type="number" data-fth="azm" value="${th.azm}" min="0"> active zone min</label></div>
+      <div class="mrow"><label class="pts">Sleep icon at <input type="number" data-fth="sleep" value="${th.sleep}" min="0" step="0.5"> hours asleep</label><label class="pts">Hydration at <input type="number" data-fth="water" value="${th.water}" min="0" step="0.25"> litres</label></div>
+      <div class="mrow"><label class="pts">Boss-battle walk on days with <input type="number" data-fth="boss" value="${th.boss}" min="0"> active zone min or workout min</label></div>
+      <div class="row"><button class="btn go" id="fthSave">Save settings</button></div>
+      <h3>Connect to Google (one time, on a computer)</h3>
+      <ol class="steps">
+        <li>Go to <b>console.cloud.google.com</b> and sign in with your Google account. Create a new project called <b>Level Up</b>.</li>
+        <li>In <b>APIs &amp; Services → Library</b>, search for <b>Google Health API</b> and click <b>Enable</b>.</li>
+        <li>Open <b>Google Auth Platform</b> (OAuth consent screen). App name: Level Up. Audience: <b>External</b>, left in <b>Testing</b>. Under <b>Test users</b>, add the Google email addresses you and Ashley use for Fitbit.</li>
+        <li>Under <b>Data access</b>, add these scopes: <code>googlehealth.activity_and_fitness.readonly</code>, <code>googlehealth.health_metrics_and_measurements.readonly</code>, <code>googlehealth.sleep.readonly</code>, <code>googlehealth.nutrition.readonly</code>.</li>
+        <li>Under <b>Clients</b>, create a client of type <b>Web application</b>. Add <code>${esc(location.origin)}</code> under <b>Authorized JavaScript origins</b>. Create it and copy the <b>Client ID</b> (it ends in <code>.apps.googleusercontent.com</code>). You don't need the client secret.</li>
+        <li>Paste the Client ID here and save. Then each of you taps your name and <b>Sync my Fitbit</b>. Google will warn that the app isn't verified. That's expected for a private app, so tap <b>Continue</b> and allow access.</li>
+      </ol>
+      <div class="addrow"><input type="text" id="fitCid" placeholder="123456-abc.apps.googleusercontent.com" value="${esc(cid)}"><button class="btn go" id="fitCidSave">Save client ID</button></div>
+    </div>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !t.closest('#fitbar')) return; const ds = t.dataset;
+  if (ds.me) { ME = ds.me; lsSet('levelup_me', {id: ME}); fitMsg = ''; renderFit(); return; }
+  if (t.id === 'fitGo') { if (ME) fitSync(ME); return; }
+  if (t.id === 'fitSet') { fitOpen = !fitOpen; renderFit(); return; }
+  if (t.id === 'fitCidSave') { const v = $('fitCid').value.trim(); putSetup('fitbit.clientId', v); fitToken = null; fitMsg = v ? 'Client ID saved. Tap your name, then Sync my Fitbit.' : 'Client ID removed.'; fitOpen = !v; renderFit(); return; }
+  if (t.id === 'fthSave') { const th = {}; document.querySelectorAll('[data-fth]').forEach(i => { th[i.dataset.fth] = Math.max(0, +i.value || 0); }); putSetup('fitbit.th', th); fitMsg = 'Settings saved. They apply from the next sync.'; renderFit(); return; }
+});
+
+function renderAll() { renderFit(); renderCalLinks(); renderHeader(); renderRecipes(); renderPlan(); renderPlayers(); renderCards(); checkMilestones(); renderToday(); renderKids(); renderKidGroceries(); renderMenu(); if (sheetSlot >= 0 && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#panel input'))) renderSheet(); renderGroceries(); renderPrep(); renderReview(); }
 
 /* ---------- tabs ---------- */
 const TABS = ['today','kids','menu','recipes','groceries','prep','review','plan'];
