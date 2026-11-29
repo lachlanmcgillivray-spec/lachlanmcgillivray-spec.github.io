@@ -57,6 +57,11 @@ nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);bac
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:6px 0}.fitset code{font-size:13px;background:#fff;border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
 .fitline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}.fitline b{flex-basis:100%;font-size:12px;color:var(--teal)}
 .upd{background:#fff6d6;border-radius:18px;padding:12px 16px;margin-bottom:14px}.upd ul{margin:6px 0;padding-left:20px}.upd li{margin:3px 0}
+.fvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.fv{border:0;border-radius:18px;background:var(--soft);padding:10px 4px;font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer;line-height:1.2;position:relative}
+.fv span{display:block;font-size:36px;line-height:1.15;margin-bottom:4px}
+.fv.on{background:#e8f7f4;box-shadow:inset 0 0 0 3px var(--teal)}
+.fv.on::after{content:'✓';position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;line-height:22px}
 .planbox{background:#fff7e8;border-radius:16px;padding:12px;margin-top:10px}
 .newr{background:#fff;border-radius:14px;padding:4px 12px 10px;margin-top:8px}
 .mini{display:block;margin-top:6px;border:0;border-radius:10px;padding:6px 10px;min-height:36px;background:var(--soft);font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer}
@@ -426,6 +431,8 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
   <div class="kpick" id="kidPick"></div>
   <div class="days" id="kidDays"></div>
   <div id="kidToday"></div>
+  <h3>Fruit &amp; veg I ate today</h3>
+  <div id="kidFV"></div>
   <h3>Pick my food</h3>
   <div id="kidFood"></div>
   <h3>Try something new</h3>
@@ -1377,7 +1384,14 @@ function badgeHint(b) {
 }
 const fkey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'food';
 const triesOn = (kid, d) => Object.keys(get(`ktry.${kid}.${d}`) || {}).filter(k => get(`ktry.${kid}.${d}.${k}`));
-const kdone = (kid, d, id) => id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`);
+const FV = {
+  fr: [['Strawberries', '🍓'], ['Bananas', '🍌'], ['Blueberries', '🫐'], ['Mangos', '🥭'], ['Raspberries', 'rasp'], ['Apples', '🍎'], ['Mandarins', '🍊'], ['Oranges', '🍊']],
+  vg: [['Cucumber', '🥒'], ['Tomato', '🍅'], ['Green beans', '🫛']]
+};
+const RASP = '<svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true"><path d="M20 9c-2-4-6-5-9-4 2 1 4 3 6 5M20 9c2-4 6-5 9-4-2 1-4 3-6 5" fill="#3a8f3e"/>' + [[14,15],[20,14],[26,15],[11,21],[17,20],[23,20],[29,21],[14,26],[20,26],[26,26],[17,31],[23,31],[20,35]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#d6224b"/><circle cx="${x - 1.3}" cy="${y - 1.3}" r="1.1" fill="#ff8aa5"/>`).join('') + '</svg>';
+const emo = e => e === 'rasp' ? RASP : esc(e);
+const fvOn = (kid, d, grp) => kidOpts(grp).filter(([n]) => get(`kfv.${kid}.${d}.${fkey(n)}`)).length;
+const kdone = (kid, d, id) => id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`) || (id === 'fruit' && fvOn(kid, d, 'fr') > 0) || (id === 'veg' && fvOn(kid, d, 'vg') > 0);
 const kperfect = (kid, d) => kMissions().every(m => kdone(kid, d, m.id));
 const kidDayXP = (kid, d) => kMissions().reduce((t, m) => t + (kdone(kid, d, m.id) ? (+m.xp || 0) : 0), 0) + (kperfect(kid, d) ? PERFECT_XP : 0);
 const weekTries = kid => DAYS.reduce((t, d) => t + triesOn(kid, d).length, 0);
@@ -1396,11 +1410,11 @@ function kbadgeEarned(kid, b) {
 }
 const passport = kid => Object.entries((SETUP.passport || {})[kid] || {}).filter(([k, v]) => v && v.f);
 let KID = lsGet('levelup_kid', {id: 'ethan'}).id, tryOpen = false, tryFood = null, kEdit = false;
-function kidOpts(slot) { const o = (SETUP.kidmenu || {})[slot]; return Array.isArray(o) ? o.filter(x => x && x.n).map(x => [x.n, x.e || '🍽️']) : (slot === 't' ? TRY_FOODS : KID_MENU[slot].o); }
+function kidOpts(slot) { const o = (SETUP.kidmenu || {})[slot]; return Array.isArray(o) ? o.filter(x => x && x.n).map(x => [x.n, x.e || '🍽️']) : (slot === 't' ? TRY_FOODS : FV[slot] || KID_MENU[slot].o); }
 function saveKidOpts(slot, arr) { putSetup('kidmenu.' + slot, arr.map(([n, e]) => ({n, e}))); }
-const KSLOTNAME = {b: 'Breakfast', l: 'Lunch', v: 'Dinner veggie', s: 'Snack', t: 'Foods to try'};
+const KSLOTNAME = {fr: 'Fruit I ate', vg: 'Veggies I ate', b: 'Breakfast', l: 'Lunch', v: 'Dinner veggie', s: 'Snack', t: 'Foods to try'};
 function optEditor(slot) {
-  return `<div class="kslot"><p class="kh">${KSLOTNAME[slot]}</p><div>${kidOpts(slot).map(([n, e], i) => `<span class="chipx">${e} ${esc(n)}<button class="x" data-kopt-del="${slot}" data-i="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('')}</div>
+  return `<div class="kslot"><p class="kh">${KSLOTNAME[slot]}</p><div>${kidOpts(slot).map(([n, e], i) => `<span class="chipx">${emo(e)} ${esc(n)}<button class="x" data-kopt-del="${slot}" data-i="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('')}</div>
     <div class="addrow"><input class="emo" type="text" id="ke_${slot}" placeholder="🍽️" maxlength="8" aria-label="Emoji"><input type="text" id="kn_${slot}" placeholder="Add a choice" maxlength="40"><button class="btn go" data-kopt-add="${slot}">Add</button>${(SETUP.kidmenu || {})[slot] ? `<button class="btn edit" data-kopt-reset="${slot}">Reset to starter list</button>` : ''}</div></div>`;
 }
 
@@ -1416,11 +1430,12 @@ function renderKids(force) {
     <div class="ktok">${KM.map(m => { const on = kdone(kid.id, d, m.id);
       return `<button class="${on ? 'on' : ''}" ${m.auto ? 'data-trynow="1"' : `data-path="kxp.${kid.id}.${d}.${m.id}"`} aria-pressed="${on}"><span>${m.e}</span><b>${m.n}</b><small>${m.auto && !on ? 'Tap to try!' : '+' + m.xp}</small></button>`; }).join('')}
       <div class="kcrown ${pf ? 'on' : ''}"><span>👑</span><b>${pf ? 'Perfect day!' : 'Perfect day'}</b><small>+${PERFECT_XP}</small></div></div>`;
+  renderKidFV(kid, d);
   // food picks
   const dinner = MENU[sel] && R[MENU[sel][2]] ? R[MENU[sel][2]].n : 'Family dinner';
   $('kEdit').className = 'btn edit' + (kEdit ? ' on' : ''); $('kEdit').textContent = kEdit ? '✓ Done editing' : '✏️ Grown-up edit';
   $('kEditNote').textContent = kEdit ? 'Change the food choices, remove stamps or undo today’s tries. Changes apply to both boys.' : '';
-  if (kEdit) $('kidFood').innerHTML = ['b', 'l', 'v', 's', 't'].map(optEditor).join('');
+  if (kEdit) $('kidFood').innerHTML = ['fr', 'vg', 'b', 'l', 'v', 's', 't'].map(optEditor).join('');
   else $('kidFood').innerHTML = ['b', 'l', 'v', 's'].map(slot => { const cur = get(`kpick.${kid.id}.${d}.${slot}`) || '';
     return `<div class="kslot"><p class="kh">${KID_MENU[slot].t}${slot === 'v' ? ` <small>with ${esc(dinner)}</small>` : ''}</p><div class="kchoices">${kidOpts(slot).map(([n, e]) =>
       `<button data-kpick="kpick.${kid.id}.${d}.${slot}" data-v="${esc(n)}" class="${cur === n ? 'on' : ''}" aria-pressed="${cur === n}"><span>${e}</span>${esc(n)}</button>`).join('')}</div></div>`; }).join('');
@@ -1484,6 +1499,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || !t.closest('#s-kids')) return; const ds = t.dataset;
   if (ds.unpt) { const [d, id] = ds.unpt.split('.');
     if (id === 'tried') { triesOn(KID, d).forEach(k => { const p = ((SETUP.passport || {})[KID] || {})[k]; put(`ktry.${KID}.${d}.${k}`, ''); if (p) putSetup(`passport.${KID}.${k}`, (p.t || 1) <= 1 ? null : Object.assign({}, p, {t: p.t - 1})); }); }
+    else if (id === 'fruit' || id === 'veg') { const o = {[`kxp.${KID}.${d}.${id}`]: false}; kidOpts(id === 'fruit' ? 'fr' : 'vg').forEach(([n]) => { o[`kfv.${KID}.${d}.${fkey(n)}`] = false; }); putMany(o); }
     else put(`kxp.${KID}.${d}.${id}`, false);
     return; }
   if (ds.kbset) { const p = `kbadgeset.${KID}.${ds.kbset}`; put(p, ds.v === 'off' ? 'off' : ds.v === 'on' ? 'on' : ''); if (ds.v === 'off') put(`kreward.${KID}.${ds.kbset}`, false); return; }
@@ -1497,6 +1513,13 @@ document.addEventListener('click', e => {
   if (t.id === 'kbSave') { putSetup('kbadges', kbDraft.filter(b => String(b.n).trim()).map(b => { const o = {id: b.id, e: String(b.e || '🏅').trim(), n: String(b.n).trim(), type: b.type}; if (b.type === 'days') o.mission = b.mission; if (b.type !== 'finish') o.target = +b.target || 1; return o; })); kbDraft = null; return; }
   if (t.id === 'kbReset') { putSetup('kbadges', null); kbDraft = null; return; }
 });
+function renderKidFV(kid, d) {
+  if (kEdit) { $('kidFV').innerHTML = '<p class="key">Edit the fruit and veg lists in “Fruit I ate” and “Veggies I ate” below.</p>'; return; }
+  $('kidFV').innerHTML = [['fr', 'Fruit', 'fruit'], ['vg', 'Veggies', 'veg']].map(([g, t]) => {
+    const n = fvOn(kid.id, d, g);
+    return `<div class="kslot"><p class="kh">${t} <small>${n ? `${n} today ✓` : 'tap what you ate'}</small></p><div class="fvgrid">${kidOpts(g).map(([nm, e]) => { const p = `kfv.${kid.id}.${d}.${fkey(nm)}`, on = !!get(p);
+      return `<button class="fv ${on ? 'on' : ''}" data-path="${p}" aria-pressed="${on}"><span>${emo(e)}</span>${esc(nm)}</button>`; }).join('')}</div></div>`; }).join('');
+}
 function logTry(rate) {
   const kid = KID, d = DAYS[sel], k = fkey(tryFood.n), already = get(`ktry.${kid}.${d}.${k}`);
   const p = ((SETUP.passport || {})[kid] || {})[k] || {};
