@@ -56,6 +56,7 @@ nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);bac
 .fitset{margin-top:10px}.fitset h3{margin:14px 0 4px;font-size:18px}.fitset .mrow input{width:90px}
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:6px 0}.fitset code{font-size:13px;background:#fff;border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
 .fitline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}.fitline b{flex-basis:100%;font-size:12px;color:var(--teal)}
+.upd{background:#fff6d6;border-radius:18px;padding:12px 16px;margin-bottom:14px}.upd ul{margin:6px 0;padding-left:20px}.upd li{margin:3px 0}
 .planbox{background:#fff7e8;border-radius:16px;padding:12px;margin-top:10px}
 .newr{background:#fff;border-radius:14px;padding:4px 12px 10px;margin-top:8px}
 .mini{display:block;margin-top:6px;border:0;border-radius:10px;padding:6px 10px;min-height:36px;background:var(--soft);font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer}
@@ -342,6 +343,7 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
 <main><div class="wrap">
 
 <section id="s-today">
+  <div id="updates"></div>
   <div class="fitbar" id="fitbar"></div>
   <div class="days" id="days"></div>
   <h2 id="dayTitle"></h2>
@@ -600,6 +602,11 @@ const BASE_R = {
   'd-thu':{g:'Dinners',n:'Turkey kofta, couscous & cucumber salad',m:'Thursday · ~35 min',i:['700 g ground turkey','Grated onion, garlic','Cumin, paprika, parsley','250 g dry wholewheat couscous','Cucumber and tomato','Unsweetened dairy-free yogurt'],p:'Mix turkey with the aromatics and spices; form 12 koftas. Bake at 425°F (220°C) for 15–20 minutes, to 165°F (74°C). Make couscous per the package. Serve with salad and a lemon-herb dairy-free yogurt sauce.'},
   'd-fri':{g:'Dinners',n:'Wholegrain pasta puttanesca & green salad',m:'Friday · ~25 min',i:['400 g wholegrain spaghetti','1 × 796 ml can crushed tomatoes','4 garlic cloves','100 g olives','40 g capers','Olive oil, parsley','Anchovies and chilli flakes, optional','Mixed green salad'],p:'Cook pasta. Sauté garlic in oil, add tomatoes, olives and capers, and simmer. Toss with pasta and parsley. Keep the chilli on the side for the kids.'},
   'd-sat':{g:'Dinners',n:'Chicken souvlaki, pita & Greek-style salad',m:'Saturday · ~35 min + marinating',i:['800 g boneless chicken','Lemon','3 tbsp olive oil','Oregano, garlic','4 wholegrain pitas','200 g hummus','Cucumber and tomato','Dairy-free tzatziki'],p:'Marinate diced chicken in lemon, oil, oregano and garlic. Skewer or spread on a tray and cook at 425°F (220°C) to 165°F (74°C). Serve with pitas, hummus, salad and tzatziki.'},
+  'b-granola':{g:'Breakfasts',n:'Granola, yoghurt & berries',m:'Lachlan · 2 min',i:['Yoghurt (lactose-free or dairy-free) — about 1 kg for 5 breakfasts','Lower-sugar granola — 1 bag','Berries — about 500 g, fresh or frozen'],p:'Per bowl: about 200 g yoghurt, a small handful (40 g) of granola and a handful of berries. Frozen berries thawed overnight in the fridge work well.'},
+  'b-pbtoast':{g:'Breakfasts',n:'Peanut butter on sourdough',m:'5 min',i:['Sourdough loaf','Natural peanut butter','Banana (optional)'],p:'Toast two slices of sourdough, spread each with about 1 tbsp peanut butter, and top with sliced banana if you like.'},
+  'd-tacos':{g:'Dinners',n:'Taco night: kids’ tacos & adult taco bowls',m:'~30 min · 4 family portions',i:['500 g lean ground beef or turkey','Taco seasoning, or 1 tsp each cumin, paprika, garlic powder and oregano','150 g dry quinoa (adult bowls)','6–8 small wholegrain tortillas or taco shells (kids)','Lettuce or shredded cabbage','250 g cherry tomatoes','1 cucumber','1 red pepper','1 small can corn','1 avocado','Lactose-free cheese and salsa for the kids (optional)','Chimichurri: 1 bunch parsley, 2 garlic cloves, 3 tbsp olive oil, 1 tbsp red wine vinegar, oregano, chilli flakes optional'],p:'Cook the quinoa. Brown the mince with the seasoning and a splash of water. Finely chop the parsley and garlic and stir with the oil, vinegar, oregano and a pinch of salt for the chimichurri. Chop the raw veg. Kids build tacos; adults make bowls of quinoa, raw veg and mince with chimichurri on top. Leftovers make a good lunch the next day.'},
+  'd-pizza':{g:'Dinners',n:'Family pizza night',m:'~30 min · everyone builds their own',i:['2 large wholegrain pizza bases or 4 wholegrain naan','200 ml pizza sauce or passata','200 g lactose-free mozzarella (or dairy-free)','Toppings: peppers, mushrooms, spinach, olives, cherry tomatoes','Cooked chicken or ham (optional)','Bag of salad for the side'],p:'Heat the oven to 450°F (230°C). Everyone spreads sauce, adds cheese and toppings to their own pizza or naan. Bake 10–12 minutes until bubbling. Serve with salad, and aim for half a plate of veg-topped pizza plus salad.'},
+  'd-burgers':{g:'Dinners',n:'Burger night with sweet potato wedges',m:'~35 min · 4 family portions',i:['500 g lean ground beef (or turkey)','4 wholegrain buns','Lettuce, tomato, red onion, pickles','600 g sweet potatoes','1 tbsp olive oil, paprika','Bag of salad or coleslaw mix','Ketchup and mustard'],p:'Cut the sweet potatoes into wedges, toss with oil and paprika and roast at 425°F (220°C) for 25–30 minutes. Shape the mince into 4 patties (smaller for the kids) and season. Grill or pan-fry 4–5 minutes a side until 160°F (71°C) inside for beef, or 165°F (74°C) for turkey. Build burgers with plenty of salad.'},
   'b-parfait':{g:'Breakfasts',alt:1,n:'Berry yogurt parfait',m:'Swap option · 2 adults · 5 min',i:['400 g unsweetened dairy-free yogurt','200 g mixed berries','60 g rolled oats, lightly toasted','30 g walnuts or pumpkin seeds','Cinnamon; drizzle of maple syrup optional'],p:'Layer yogurt, berries and oats in two bowls or jars and finish with nuts and cinnamon. Toast the oats in a dry pan for 3–4 minutes if you like crunch.'},
   'b-toast':{g:'Breakfasts',alt:1,n:'Egg & tomato wholegrain toast',m:'Swap option · 2 adults · 10 min',i:['4 eggs','4 slices wholegrain bread','2 tomatoes, sliced','Handful of spinach','1 tsp olive oil, pepper, oregano'],p:'Scramble or poach the eggs in a little oil, wilting the spinach in the pan. Pile onto toast with sliced tomato, pepper and oregano.'},
   'b-shak':{g:'Breakfasts',alt:1,n:'Quick shakshuka',m:'Swap option · 2 adults · 25 min',i:['1 tbsp olive oil','1 onion, 1 bell pepper, 2 garlic cloves','400 g crushed tomatoes','1 tsp cumin, 1 tsp smoked paprika','4 eggs','Parsley; wholegrain bread'],p:'Soften the onion, pepper and garlic in oil, add spices and tomatoes and simmer 8–10 minutes. Make four wells, crack in the eggs, cover and cook until set to your liking. Serve with bread.'},
@@ -1664,7 +1671,32 @@ document.addEventListener('click', e => {
   if (t.id === 'fthSave') { const th = {}; document.querySelectorAll('[data-fth]').forEach(i => { th[i.dataset.fth] = Math.max(0, +i.value || 0); }); putSetup('fitbit.th', th); fitMsg = 'Settings saved. They apply from the next sync.'; renderFit(); return; }
 });
 
-function renderAll() { renderFit(); renderCalLinks(); renderHeader(); renderRecipes(); renderPlan(); renderPlayers(); renderCards(); checkMilestones(); renderToday(); renderKids(); renderKidGroceries(); renderMenu(); if (sheetSlot >= 0 && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#panel input'))) renderSheet(); renderGroceries(); renderPrep(); renderReview(); }
+/* ---------- one-tap plan updates prepared by Claude ---------- */
+const UPDATES = [{
+  id: 'w1-lachlan-2026-11-29', week: 'week1', title: 'Your Week 1 changes are ready',
+  lines: ['Lachlan’s breakfasts: granola, yoghurt & berries Mon–Fri, peanut butter on sourdough Sat–Sun', 'Wednesday dinner: taco night (tacos for the boys, taco bowls with quinoa, raw veg, mince and chimichurri for you two)', 'Friday dinner: family pizza night', 'Sunday dinner: burger night', 'Shopping list: adds what these need and removes cod, capers, anchovies, vegetable broth and zucchini'],
+  apply() {
+    setPlanMeal(2, 2, 'd-tacos'); setPlanMeal(4, 2, 'd-pizza'); setPlanMeal(6, 2, 'd-burgers');
+    const o = {};
+    ['mon', 'tue', 'wed', 'thu', 'fri'].forEach(d => { o[`choice.lachlan.${d}.0`] = 'b-granola'; });
+    ['sat', 'sun'].forEach(d => { o[`choice.lachlan.${d}.0`] = 'b-pbtoast'; });
+    ['g0_8', 'g1_3', 'g3_6', 'g3_7', 'g5_7'].forEach(k => { o['gdel.' + k] = true; });
+    putMany(o);
+  }
+}];
+function renderUpdates() {
+  const el = $('updates'); if (!el) return;
+  const u = UPDATES.find(x => x.week === WEEK && !((SETUP.applied || {})[x.id]));
+  el.innerHTML = u ? `<div class="upd"><b>✨ ${esc(u.title)}</b><ul>${u.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    <div class="row"><button class="btn go" data-upd="${u.id}">Apply changes</button><button class="btn" data-updskip="${u.id}">No thanks</button></div>
+    <p class="key">You can change any of it afterwards by tapping the meal.</p></div>` : '';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.upd) { const u = UPDATES.find(x => x.id === t.dataset.upd); u.apply(); putSetup('applied.' + u.id, true); toast('Changes applied. Check the Menu and Groceries tabs.'); return; }
+  if (t.dataset.updskip) { putSetup('applied.' + t.dataset.updskip, 'skipped'); return; }
+});
+function renderAll() { renderUpdates(); renderFit(); renderCalLinks(); renderHeader(); renderRecipes(); renderPlan(); renderPlayers(); renderCards(); checkMilestones(); renderToday(); renderKids(); renderKidGroceries(); renderMenu(); if (sheetSlot >= 0 && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#panel input'))) renderSheet(); renderGroceries(); renderPrep(); renderReview(); }
 
 /* ---------- tabs ---------- */
 const TABS = ['today','kids','menu','recipes','groceries','prep','review','plan'];
