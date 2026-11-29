@@ -56,6 +56,9 @@ nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);bac
 .fitset{margin-top:10px}.fitset h3{margin:14px 0 4px;font-size:18px}.fitset .mrow input{width:90px}
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:6px 0}.fitset code{font-size:13px;background:#fff;border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
 .fitline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}.fitline b{flex-basis:100%;font-size:12px;color:var(--teal)}
+.planbox{background:#fff7e8;border-radius:16px;padding:12px;margin-top:10px}
+.newr{background:#fff;border-radius:14px;padding:4px 12px 10px;margin-top:8px}
+.mini{display:block;margin-top:6px;border:0;border-radius:10px;padding:6px 10px;min-height:36px;background:var(--soft);font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer}
 .kcal{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}.kcal .f{margin:6px 0 2px}.kcal input{max-width:200px}
 .src{font-size:12px;font-weight:bold;background:#e3f6f1;color:var(--teal);border-radius:8px;padding:2px 8px}
 .sync-help{margin:16px 0}.sync-help ol,.sync-help ul{margin:6px 0 10px;padding-left:22px}.sync-help li{margin:4px 0}
@@ -342,7 +345,7 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
   <div class="fitbar" id="fitbar"></div>
   <div class="days" id="days"></div>
   <h2 id="dayTitle"></h2>
-  <p class="lead">Tap a meal to see the recipe or swap it, just for you or for both. Tick missions as you go. XP rewards steady habits, not perfect days.</p>
+  <p class="lead">Tap a meal to see the recipe or change it, for everyone or just one of you. Tick missions as you go. XP rewards steady habits, not perfect days.</p>
   <div class="meals" id="meals"></div>
   <div class="duo" id="missions"></div>
   <div class="boss">
@@ -354,6 +357,7 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
 
 <section id="s-menu">
   <h2>Seven-day menu</h2>
+  <p class="key">Tap ✏️ Change on any meal to pick another recipe, type your own, or add a new recipe.</p>
   <p class="lead">Mediterranean-style and lactose-friendly. Make-ahead breakfasts, fresh lunches, family dinners. Quantities make about 4 family portions (2 adults, 2 kids).</p>
   <table class="stack" id="menuTable"><thead><tr><th>Day</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th><th>Snack</th></tr></thead><tbody id="menuRows"></tbody></table>
   <h3>Foods we don't like</h3>
@@ -751,7 +755,10 @@ function applyWeek() {
   else if (w.base1) {
     const m = w.menu || {};
     MENU = DAYS.map((d, i) => (Array.isArray(m[d]) ? m[d] : MENU1[i]).concat(['', '', '', '']).slice(0, 4).map(v => v || ''));
-    GROCERIES = Object.assign({}, GROC1, ownMeals().length ? {'Our own meals (add what you need)': ownMeals()} : {}, (w.extras || []).length ? {'Extras': w.extras.slice()} : {});
+    const changed = {};
+    DAYS.forEach((d, i) => [0, 1, 2].forEach(k => { const v = MENU[i][k]; if (R[v] && v !== MENU1[i][k]) (changed[v] = changed[v] || []).push(fmt(dateOf(i), {weekday: 'short'})); }));
+    const chg = {}; Object.keys(changed).forEach(id => { chg[`${R[id].n} (${changed[id].join(', ')})`] = R[id].i.slice(); });
+    GROCERIES = Object.assign({}, GROC1, chg, ownMeals().length ? {'Our own meals (add what you need)': ownMeals()} : {}, (w.extras || []).length ? {'Extras': w.extras.slice()} : {});
     PREP = PREP1.concat((w.prep || []).length ? [{t: 'Our extra prep', m: 'Added when we edited Week 1', s: w.prep}] : []);
   }
   else {
@@ -797,8 +804,9 @@ function cellHTML(i, k) {
   const vs = PEOPLE.map(p => eff(p.id, i, k)), same = vs[0] === vs[1] && vs[0] !== 'custom';
   const nm = (p) => { const v = eff(p.id, i, k); return R[v] ? `<a href="#recipes" data-recipe="${v}">${esc(R[v].n)}</a>` : esc(label(p.id, i, k)); };
   const fl = PEOPLE.map(p => { const h = hits(p.id, eff(p.id, i, k), get(customP(p.id, DAYS[i], k)) || ''); return h.length ? `<span class="flag">⚠ ${p.name}: ${esc(h.join(', '))}</span> ` : ''; }).join('');
-  if (same) return nm(PEOPLE[0]) + (vs[0] !== MENU[i][k] ? '<span class="alt">Swapped</span>' : '') + (fl ? '<br>' + fl : '');
-  return PEOPLE.map(p => `<div><b>${p.name}:</b> ${nm(p)}</div>`).join('') + fl;
+  const ed = `<button class="mini" data-medit="${i}.${k}">✏️ Change</button>`;
+  if (same) return nm(PEOPLE[0]) + (vs[0] !== MENU[i][k] ? '<span class="alt">Swapped</span>' : '') + (fl ? '<br>' + fl : '') + ed;
+  return PEOPLE.map(p => `<div><b>${p.name}:</b> ${nm(p)}</div>`).join('') + fl + ed;
 }
 
 /* ---------- XP ---------- */
@@ -872,7 +880,7 @@ function renderToday() {
     const vs = PEOPLE.map(p => eff(p.id, sel, k)), same = vs[0] === vs[1] && vs[0] !== 'custom';
     const body = same ? `<span>${esc(label(PEOPLE[0].id, sel, k))}</span>` : PEOPLE.map(p => `<span class="who"><b>${p.name}:</b> ${esc(label(p.id, sel, k))}</span>`).join('');
     const fl = PEOPLE.map(p => { const h = hits(p.id, eff(p.id, sel, k), get(customP(p.id, DAYS[sel], k)) || ''); return h.length ? `<span class="flag">⚠ ${p.name}: ${esc(h.join(', '))}</span> ` : ''; }).join('');
-    return `<button class="meal c${k}" data-slot="${k}"><small>${lab}</small>${body}${fl}<u>Recipe / swap</u></button>`; }).join('');
+    return `<button class="meal c${k}" data-slot="${k}"><small>${lab}</small>${body}${fl}<u>Recipe / change</u></button>`; }).join('');
   const d = DAYS[sel];
   const a = document.activeElement;
   if (a && a.dataset && a.dataset.field && /^(lognote|kcal)/.test(a.dataset.field)) return; // don't redraw under someone typing
@@ -995,17 +1003,39 @@ function renderReview() {
     <div>${field(f + 'kids', 'Meals the kids liked', 'area')}${field(f + 'waste', 'Food wasted or left over', 'area')}</div></div>${field(f + 'next', 'Adjustments for Week 2', 'area')}`;
 }
 let sheetSlot = -1;
+let planOwn = false, planNew = null;
+function planOptions(k, v) {
+  const own = v && !R[v] && !(k === 3 && SNACKS.includes(v));
+  const list = k === 3 ? SNACKS.map(x => `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')
+    : Object.keys(R).filter(id => R[id].g === SLOTGROUP[k]).sort((a, b) => R[a].n.localeCompare(R[b].n)).map(id => `<option value="${id}" ${id === v ? 'selected' : ''}>${esc(R[id].n)}</option>`).join('');
+  return `<option value="" ${!v ? 'selected' : ''}>Not planned</option>${list}<option value="__own" ${own || planOwn ? 'selected' : ''}>✏️ Type our own…</option>${k < 3 ? '<option value="__new">➕ Add a new recipe…</option>' : ''}`;
+}
+function setPlanMeal(i, k, v) {
+  const w = WEEKOBJ, d = DAYS[i], m = JSON.parse(JSON.stringify(menuOf(w)));
+  DAYS.forEach((dd, j) => { m[dd] = (m[dd] || ((w.builtin || w.base1) ? MENU1[j].slice() : [])).concat(['', '', '', '']).slice(0, 4); });
+  m[d][k] = v;
+  if (w.builtin) putSetup('weeks.week1', {id: 'week1', name: w.name, start: w.start, trail: w.trail, menu: m, prep: [], extras: []});
+  else putSetup(`weeks.${w.id}.menu.${d}`, m[d]);
+  toast(`${DAYNAMES[i]} ${SLOTS[k].toLowerCase()} updated for everyone.`);
+}
 function renderSheet() {
-  const k = sheetSlot, d = DAYS[sel];
+  const k = sheetSlot, d = DAYS[sel], pv = MENU[sel][k] || '', own = planOwn || (pv && !R[pv] && !(k === 3 && SNACKS.includes(pv)));
   $('panel').innerHTML = `<div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">${DAYNAMES[sel]} ${SLOTS[k].toLowerCase()}</h2><button class="btn" id="sheetClose">Done</button></div>
-    <p class="lead" style="margin:6px 0 4px">Plan: ${esc(R[MENU[sel][k]] ? R[MENU[sel][k]].n : MENU[sel][k])}</p>
+    <div class="planbox"><label class="f" style="margin:0"><span>The plan, for the whole family</span><select data-plan="${k}">${planOptions(k, pv)}</select></label>
+      ${own && !planNew ? `<div class="addrow"><input type="text" id="planOwnText" value="${esc(R[pv] ? '' : pv)}" placeholder="e.g. Granola and yoghurt"><button class="btn go" id="planOwnSave">Save</button></div>` : ''}
+      ${planNew ? `<div class="newr"><label class="f"><span>Recipe name</span><input type="text" id="pnName" value="${esc(planNew.n)}" placeholder="e.g. Turkey chili"></label>
+        <label class="f"><span>Ingredients, one per line (they go on the grocery list)</span><textarea id="pnIng" placeholder="500 g ground turkey&#10;1 can kidney beans">${esc(planNew.i)}</textarea></label>
+        <label class="f"><span>Method (optional)</span><textarea id="pnMethod">${esc(planNew.p)}</textarea></label>
+        <p class="key" id="pnMsg"></p><div class="row"><button class="btn go" id="pnSave">Save recipe and use it</button><button class="btn" id="pnCancel">Cancel</button></div></div>` : ''}
+      ${R[pv] ? `<a class="rl" href="#recipes" data-recipe="${pv}">See recipe →</a>` : ''}</div>
+    <p class="sub2" style="margin-top:14px">Or change it just for one of you</p>
     ${PEOPLE.map(p => { const v = eff(p.id, sel, k); const h = hits(p.id, v, get(customP(p.id, d, k)) || '');
       return `<div class="pick"><label class="f" style="margin:0"><span>${p.name} will have</span><select data-choose="${choiceP(p.id, d, k)}" data-def="${esc(MENU[sel][k])}">${options(k).map(o => `<option value="${esc(o.v)}" ${o.v === v ? 'selected' : ''}>${esc(o.l)}${o.v === MENU[sel][k] ? ' (plan)' : ''}</option>`).join('')}</select></label>
       ${v === 'custom' ? field(customP(p.id, d, k), 'What instead?') : ''}
-      ${h.length ? `<span class="flag">⚠ Has ${esc(h.join(', '))}</span> ` : ''}${R[v] ? `<a class="rl" href="#recipes" data-recipe="${v}">See recipe →</a>` : ''}</div>`; }).join('')}
-    <div class="row"><button class="btn" data-both="${k}">Make ${PEOPLE[1].name}'s match ${PEOPLE[0].name}'s</button><button class="btn" data-reset="${k}">Back to the plan</button></div>`;
+      ${h.length ? `<span class="flag">⚠ Has ${esc(h.join(', '))}</span> ` : ''}${R[v] && v !== pv ? `<a class="rl" href="#recipes" data-recipe="${v}">See recipe →</a>` : ''}</div>`; }).join('')}
+    <div class="row"><button class="btn" data-both="${k}">Make ${PEOPLE[1].name}'s match ${PEOPLE[0].name}'s</button><button class="btn" data-reset="${k}">Both back to the plan</button></div>`;
 }
-function openSheet(k) { sheetSlot = k; renderSheet(); $('sheet').classList.add('on'); }
+function openSheet(k) { sheetSlot = k; planOwn = false; planNew = null; renderSheet(); $('sheet').classList.add('on'); }
 function closeSheet() { sheetSlot = -1; $('sheet').classList.remove('on'); }
 /* ---------- header: week chips ---------- */
 function renderHeader() {
@@ -1690,7 +1720,25 @@ document.addEventListener('change', e => {
   const p = e.target.dataset && e.target.dataset.choose; if (!p) return;
   put(p, e.target.value === e.target.dataset.def ? '' : e.target.value);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetSlot >= 0) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetSlot >= 0) closeSheet(); if (e.key === 'Enter' && e.target.id === 'planOwnText') $('planOwnSave').click(); });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || t.dataset.plan === undefined) return;
+  const k = +t.dataset.plan, v = t.value;
+  if (v === '__own') { planOwn = true; planNew = null; renderSheet(); const inp = $('planOwnText'); if (inp) inp.focus(); return; }
+  if (v === '__new') { planOwn = false; planNew = {n: '', i: '', p: ''}; renderSheet(); $('pnName').focus(); return; }
+  planOwn = false; planNew = null; setPlanMeal(sel, k, v);
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.medit) { const [i, k] = t.dataset.medit.split('.').map(Number); sel = i; renderToday(); renderKids(); openSheet(k); return; }
+  if (t.id === 'planOwnSave') { const v = $('planOwnText').value.trim(); if (!v) return; planOwn = false; setPlanMeal(sel, sheetSlot, v.slice(0, 80)); return; }
+  if (t.id === 'pnCancel') { planNew = null; renderSheet(); return; }
+  if (t.id === 'pnSave') { const n = $('pnName').value.trim(), ing = lines($('pnIng').value);
+    if (!n || !ing.length) { $('pnMsg').textContent = 'Add a name and at least one ingredient.'; return; }
+    const id = 'u' + Date.now().toString(36), k = sheetSlot;
+    putSetup('recipes.' + id, {g: SLOTGROUP[k], n, m: '', i: ing, p: $('pnMethod').value.trim(), hidden: null});
+    planNew = null; setPlanMeal(sel, k, id); return; }
+});
 const timers = {};
 document.addEventListener('input', e => {
   const p = e.target.dataset && e.target.dataset.field; if (!p) return;
