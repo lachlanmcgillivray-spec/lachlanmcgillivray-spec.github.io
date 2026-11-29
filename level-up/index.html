@@ -57,6 +57,12 @@ nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);bac
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:6px 0}.fitset code{font-size:13px;background:#fff;border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
 .fitline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}.fitline b{flex-basis:100%;font-size:12px;color:var(--teal)}
 .upd{background:#fff6d6;border-radius:18px;padding:12px 16px;margin-bottom:14px}.upd ul{margin:6px 0;padding-left:20px}.upd li{margin:3px 0}
+.kwater{background:#eef7fd;border-radius:18px;padding:12px}
+.bottles{display:flex;flex-wrap:wrap;gap:4px}
+.bt{border:0;background:none;padding:4px;min-width:44px;min-height:54px;cursor:pointer;border-radius:12px}
+.bt:active{transform:scale(.92)}
+.kwrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:8px}
+.kwin{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);white-space:nowrap}.kwin input{width:72px;min-height:44px;font-size:16px;padding:8px;border:2px solid var(--line);border-radius:10px;color:var(--ink)}
 .fvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
 .fv{border:0;border-radius:18px;background:var(--soft);padding:10px 4px;font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer;line-height:1.2;position:relative}
 .fv span{display:block;font-size:36px;line-height:1.15;margin-bottom:4px}
@@ -433,6 +439,8 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
   <div id="kidToday"></div>
   <h3>Fruit &amp; veg I ate today</h3>
   <div id="kidFV"></div>
+  <h3>Water I drank today</h3>
+  <div id="kidWater"></div>
   <h3>Pick my food</h3>
   <div id="kidFood"></div>
   <h3>Try something new</h3>
@@ -1391,7 +1399,9 @@ const FV = {
 const RASP = '<svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true"><path d="M20 9c-2-4-6-5-9-4 2 1 4 3 6 5M20 9c2-4 6-5 9-4-2 1-4 3-6 5" fill="#3a8f3e"/>' + [[14,15],[20,14],[26,15],[11,21],[17,20],[23,20],[29,21],[14,26],[20,26],[26,26],[17,31],[23,31],[20,35]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#d6224b"/><circle cx="${x - 1.3}" cy="${y - 1.3}" r="1.1" fill="#ff8aa5"/>`).join('') + '</svg>';
 const emo = e => e === 'rasp' ? RASP : esc(e);
 const fvOn = (kid, d, grp) => kidOpts(grp).filter(([n]) => get(`kfv.${kid}.${d}.${fkey(n)}`)).length;
-const kdone = (kid, d, id) => id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`) || (id === 'fruit' && fvOn(kid, d, 'fr') > 0) || (id === 'veg' && fvOn(kid, d, 'vg') > 0);
+const kwGoal = () => Math.max(1, +(SETUP.kwgoal) || 3);
+const kwater = (kid, d) => +get(`kwater.${kid}.${d}`) || 0;
+const kdone = (kid, d, id) => (id === 'water' && kwater(kid, d) >= kwGoal()) || (id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`) || (id === 'fruit' && fvOn(kid, d, 'fr') > 0) || (id === 'veg' && fvOn(kid, d, 'vg') > 0));
 const kperfect = (kid, d) => kMissions().every(m => kdone(kid, d, m.id));
 const kidDayXP = (kid, d) => kMissions().reduce((t, m) => t + (kdone(kid, d, m.id) ? (+m.xp || 0) : 0), 0) + (kperfect(kid, d) ? PERFECT_XP : 0);
 const weekTries = kid => DAYS.reduce((t, d) => t + triesOn(kid, d).length, 0);
@@ -1430,7 +1440,7 @@ function renderKids(force) {
     <div class="ktok">${KM.map(m => { const on = kdone(kid.id, d, m.id);
       return `<button class="${on ? 'on' : ''}" ${m.auto ? 'data-trynow="1"' : `data-path="kxp.${kid.id}.${d}.${m.id}"`} aria-pressed="${on}"><span>${m.e}</span><b>${m.n}</b><small>${m.auto && !on ? 'Tap to try!' : '+' + m.xp}</small></button>`; }).join('')}
       <div class="kcrown ${pf ? 'on' : ''}"><span>👑</span><b>${pf ? 'Perfect day!' : 'Perfect day'}</b><small>+${PERFECT_XP}</small></div></div>`;
-  renderKidFV(kid, d);
+  renderKidFV(kid, d); renderKidWater(kid, d);
   // food picks
   const dinner = MENU[sel] && R[MENU[sel][2]] ? R[MENU[sel][2]].n : 'Family dinner';
   $('kEdit').className = 'btn edit' + (kEdit ? ' on' : ''); $('kEdit').textContent = kEdit ? '✓ Done editing' : '✏️ Grown-up edit';
@@ -1497,8 +1507,11 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || !t.closest('#s-kids')) return; const ds = t.dataset;
+  if (ds.kw) { const p = `kwater.${KID}.${DAYS[sel]}`, v = +ds.kw; put(p, kwater(KID, DAYS[sel]) === v ? v - 1 : v); return; }
+  if (t.id === 'kwGoalSave') { putSetup('kwgoal', Math.max(1, Math.min(12, +$('kwGoal').value || 3))); return; }
   if (ds.unpt) { const [d, id] = ds.unpt.split('.');
     if (id === 'tried') { triesOn(KID, d).forEach(k => { const p = ((SETUP.passport || {})[KID] || {})[k]; put(`ktry.${KID}.${d}.${k}`, ''); if (p) putSetup(`passport.${KID}.${k}`, (p.t || 1) <= 1 ? null : Object.assign({}, p, {t: p.t - 1})); }); }
+    else if (id === 'water') putMany({[`kxp.${KID}.${d}.water`]: false, [`kwater.${KID}.${d}`]: 0});
     else if (id === 'fruit' || id === 'veg') { const o = {[`kxp.${KID}.${d}.${id}`]: false}; kidOpts(id === 'fruit' ? 'fr' : 'vg').forEach(([n]) => { o[`kfv.${KID}.${d}.${fkey(n)}`] = false; }); putMany(o); }
     else put(`kxp.${KID}.${d}.${id}`, false);
     return; }
@@ -1513,6 +1526,14 @@ document.addEventListener('click', e => {
   if (t.id === 'kbSave') { putSetup('kbadges', kbDraft.filter(b => String(b.n).trim()).map(b => { const o = {id: b.id, e: String(b.e || '🏅').trim(), n: String(b.n).trim(), type: b.type}; if (b.type === 'days') o.mission = b.mission; if (b.type !== 'finish') o.target = +b.target || 1; return o; })); kbDraft = null; return; }
   if (t.id === 'kbReset') { putSetup('kbadges', null); kbDraft = null; return; }
 });
+const BOTTLE = (on) => `<svg viewBox="0 0 24 40" width="28" height="46" aria-hidden="true"><rect x="8" y="1.5" width="8" height="5" rx="1.5" fill="${on ? '#1d6fb8' : '#c3ccd8'}"/><path d="M8 6.5h8v3l3 4v22a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-22l3-4Z" fill="${on ? '#4ea8de' : '#fff'}" stroke="${on ? '#1d6fb8' : '#b8c4d4'}" stroke-width="1.6"/>${on ? '<path d="M7 20h10M7 25h10" stroke="#bfe3fa" stroke-width="1.4"/>' : ''}</svg>`;
+function renderKidWater(kid, d) {
+  const n = kwater(kid.id, d), g = kwGoal(), show = Math.min(12, Math.max(g + 2, n + 1, 6)), a = document.activeElement;
+  if (a && a.id === 'kwNum') return; // don't redraw under someone typing
+  $('kidWater').innerHTML = `<div class="kwater"><div class="bottles">${Array.from({length: show}, (_, i) => `<button class="bt ${i < n ? 'on' : ''}" data-kw="${i + 1}" aria-label="${i + 1} bottle${i ? 's' : ''}">${BOTTLE(i < n)}</button>`).join('')}</div>
+    <div class="kwrow"><b>${n} of ${g} bottles${n >= g ? ' 💧 Done!' : ''}</b><label class="kwin">or type how many <input type="number" id="kwNum" inputmode="numeric" min="0" max="20" value="${n || ''}" placeholder="0"></label></div>
+    ${kEdit ? `<div class="kwrow"><label class="kwin">Daily goal for both boys <input type="number" id="kwGoal" min="1" max="12" value="${g}"> bottles</label><button class="btn go" id="kwGoalSave">Save goal</button></div>` : ''}</div>`;
+}
 function renderKidFV(kid, d) {
   if (kEdit) { $('kidFV').innerHTML = '<p class="key">Edit the fruit and veg lists in “Fruit I ate” and “Veggies I ate” below.</p>'; return; }
   $('kidFV').innerHTML = [['fr', 'Fruit', 'fruit'], ['vg', 'Veggies', 'veg']].map(([g, t]) => {
@@ -1775,7 +1796,8 @@ document.addEventListener('change', e => {
   const p = e.target.dataset && e.target.dataset.choose; if (!p) return;
   put(p, e.target.value === e.target.dataset.def ? '' : e.target.value);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetSlot >= 0) closeSheet(); if (e.key === 'Enter' && e.target.id === 'planOwnText') $('planOwnSave').click(); });
+document.addEventListener('change', e => { if (e.target.id === 'kwNum') { const v = Math.max(0, Math.min(20, Math.round(+e.target.value || 0))); e.target.blur(); put(`kwater.${KID}.${DAYS[sel]}`, v); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'kwNum') e.target.blur(); if (e.key === 'Escape' && sheetSlot >= 0) closeSheet(); if (e.key === 'Enter' && e.target.id === 'planOwnText') $('planOwnSave').click(); });
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || t.dataset.plan === undefined) return;
   const k = +t.dataset.plan, v = t.value;
