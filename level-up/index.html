@@ -1641,7 +1641,9 @@ const HAPI = 'https://health.googleapis.com/v4/users/me/dataTypes/';
 const FIT_DEFAULTS = {steps: 7500, azm: 20, sleep: 7, water: 2, boss: 15, bottle: 500};
 const fitCfg = () => (SETUP.fitbit || {});
 const fitTh = () => Object.assign({}, FIT_DEFAULTS, fitCfg().th || {});
-let ME = lsGet('levelup_me', {id: ''}).id, fitBusy = false, fitMsg = '', fitOpen = false, fitToken = null, fitExp = 0;
+let ME = lsGet('levelup_me', {id: ''}).id, fitBusy = false, fitMsg = '', fitOpen = false, fitToken = null, fitExp = 0, fitAutoAt = 0;
+{ const tk = lsGet('levelup_fittok', {}); if (tk.t && tk.exp > Date.now() + 60000) { fitToken = tk.t; fitExp = tk.exp; } }
+const tokenOk = () => fitToken && Date.now() < fitExp - 60000;
 function putMany(obj) {
   // several changes at once: one redraw, one save
   let merged = {};
@@ -1655,7 +1657,7 @@ function getToken(clientId) {
     if (fitToken && Date.now() < fitExp - 60000) return res(fitToken);
     if (!window.google || !google.accounts || !google.accounts.oauth2) return rej(new Error('Google sign-in did not load. Check your connection and try again.'));
     const tc = google.accounts.oauth2.initTokenClient({client_id: clientId, scope: FIT_SCOPES,
-      callback: r => { if (r.error) return rej(new Error(r.error_description || r.error)); fitToken = r.access_token; fitExp = Date.now() + (+r.expires_in || 3600) * 1000; res(fitToken); },
+      callback: r => { if (r.error) return rej(new Error(r.error_description || r.error)); fitToken = r.access_token; fitExp = Date.now() + (+r.expires_in || 3600) * 1000; lsSet('levelup_fittok', {t: fitToken, exp: fitExp}); res(fitToken); },
       error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed before finishing.' : (e && (e.message || e.type)) || 'Sign-in was cancelled.'))});
     tc.requestAccessToken({prompt: ''});
   });
@@ -1676,12 +1678,14 @@ async function rollup(type, token) {
   return (j.rollupDataPoints || []).map(p => ({d: dayFromYMD(p.civilStartTime && p.civilStartTime.date), v: valueOf(p)})).filter(x => x.d);
 }
 const ymd = d => iso(d);
-async function fitSync(pid) {
+async function fitSync(pid, silent) {
   const cid = (fitCfg().clientId || '').trim();
-  if (!cid) { fitOpen = true; renderFit(); return; }
-  fitBusy = true; fitMsg = 'Asking Google…'; renderFit();
+  if (!cid) { if (!silent) { fitOpen = true; renderFit(); } return; }
+  if (silent && !tokenOk()) return;
+  fitBusy = true; fitMsg = silent ? 'Updating from Fitbit…' : 'Asking Google…'; renderFit();
   let token;
   try { token = await getToken(cid); } catch (e) { fitBusy = false; fitMsg = '⚠️ ' + e.message; renderFit(); return; }
+  fitAutoAt = Date.now();
   fitMsg = 'Reading your Fitbit data…'; renderFit();
   const D = {}, errs = []; DAYS.forEach(d => { D[d] = {}; });
   const S0 = ymd(START), S7 = ymd(addDays(START, 7)), S8 = ymd(addDays(START, 8));
@@ -1719,16 +1723,18 @@ async function fitSync(pid) {
   out[`fitsync.${pid}`] = Date.now();
   putMany(out);
   fitBusy = false;
-  fitMsg = (n ? `✓ Synced ${n} day${n === 1 ? '' : 's'} for ${PEOPLE.find(p => p.id === pid).name}.` : 'Connected, but Google had no data for this week yet.') + (errs.length ? ` Some data couldn't be read: ${errs.join('; ')}` : '');
+  if (errs.some(m => / 401/.test(m))) { fitToken = null; lsSet('levelup_fittok', {}); }
+  fitMsg = (n ? `✓ ${silent ? 'Updated automatically' : 'Synced'} at ${new Date().toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit'})} · ${n} day${n === 1 ? '' : 's'} for ${PEOPLE.find(p => p.id === pid).name}.` : 'Connected, but Google had no data for this week yet.') + (errs.length ? ` Some data couldn't be read: ${errs.join('; ')}` : '');
   renderFit();
 }
 function fitLine(pid, d) {
   const x = get(`fit.${pid}.${d}`); if (!x) return '';
   const h = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`, bits = [];
-  if (x.steps != null) bits.push(`👟 ${Math.round(x.steps).toLocaleString('en-CA')} steps`);
-  if (x.azm != null) bits.push(`💓 ${x.azm} active zone min`);
+  const th = fitTh(), ok = c => c ? ' ✓' : '';
+  if (x.steps != null) bits.push(`👟 ${Math.round(x.steps).toLocaleString('en-CA')} / ${th.steps.toLocaleString('en-CA')} steps${ok(x.steps >= th.steps)}`);
+  if (x.azm != null) bits.push(`💓 ${x.azm} / ${th.azm} active zone min${ok(x.azm >= th.azm)}`);
   if (x.ex) bits.push(`🏃 ${x.ex} workout${x.ex > 1 ? 's' : ''}${x.exMin ? ` · ${x.exMin} min` : ''}`);
-  if (x.sleep != null) bits.push(`😴 ${h(x.sleep)} asleep`);
+  if (x.sleep != null) bits.push(`😴 ${h(x.sleep)} / ${th.sleep}h asleep${ok(x.sleep >= th.sleep * 60)}`);
   if (x.rhr != null) bits.push(`❤️ ${x.rhr} bpm resting`);
   if (x.water != null) bits.push(`💧 ${(x.water / 1000).toFixed(1)} L water`);
   if (x.kcal != null) bits.push(`🍽️ ${x.kcal.toLocaleString('en-CA')} kcal logged`);
@@ -1884,6 +1890,15 @@ document.addEventListener('input', e => {
 document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.field) setTimeout(() => { if (!(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.field)) renderAll(); }, 700); });
 
 WEEK = currentWeekId(); loadWeekLocal(); applyWeek(); route(); renderAll(); renderLibForm(); startSync();
+// Fitbit: update automatically while the page is open (every 10 minutes, and whenever you come back to it),
+// as long as Google's sign-in from your last tap is still valid (about an hour).
+function fitAuto() {
+  if (document.hidden || fitBusy || !ME || !(fitCfg().clientId || '').trim()) return;
+  if (!tokenOk()) { if (get(`fitsync.${ME}`) && !fitMsg) { fitMsg = 'Tap Sync my Fitbit to update. Google asks for a tap about once an hour.'; renderFit(); } return; }
+  if (Date.now() - fitAutoAt > 9 * 60000) fitSync(ME, true);
+}
+setTimeout(fitAuto, 5000); setInterval(fitAuto, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fitAuto, 1500); });
 }
 </script>
 </body>
