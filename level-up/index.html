@@ -852,7 +852,9 @@ function cellHTML(i, k) {
 /* ---------- XP ---------- */
 const logOf = (pid, d, k) => get(`log.${pid}.${d}.${k}`) || '';
 const onPlan = (pid, d) => [0, 1, 2].filter(k => logOf(pid, d, k) === 'on').length;
-const pwater = (pid, d) => +get(`wbt.${pid}.${d}`) || 0;
+// bottles = whichever is more: what you tapped, or what Fitbit says you logged
+const fitBottles = (pid, d) => { const f = get(`fit.${pid}.${d}`); return f && f.water ? Math.round(f.water / (fitTh().bottle || 500)) : 0; };
+const pwater = (pid, d) => Math.max(+get(`wbt.${pid}.${d}`) || 0, fitBottles(pid, d));
 const pwGoal = () => { const th = fitTh(); return Math.max(1, Math.round(th.water * 1000 / (th.bottle || 500))); };
 const done = (pid, d, id) => id === 'meals' ? onPlan(pid, d) >= 2 : (id === 'water' && pwater(pid, d) >= pwGoal()) || !!get(`xp.${pid}.${d}.${id}`);
 const penalty = (pid, d) => [0, 1, 2, 3].reduce((t, k) => { const l = logOf(pid, d, k); return t - (PENALTY[l] ? PENALTY[l][k] : 0); }, 0);
