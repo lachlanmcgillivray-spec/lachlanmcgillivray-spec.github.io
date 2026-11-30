@@ -57,12 +57,23 @@ nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);bac
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:6px 0}.fitset code{font-size:13px;background:#fff;border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
 .fitline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}.fitline b{flex-basis:100%;font-size:12px;color:var(--teal)}
 .upd{background:#fff6d6;border-radius:18px;padding:12px 16px;margin-bottom:14px}.upd ul{margin:6px 0;padding-left:20px}.upd li{margin:3px 0}
+.kwater.pw{margin:10px 0 4px;padding:10px}
 .kwater{background:#eef7fd;border-radius:18px;padding:12px}
 .bottles{display:flex;flex-wrap:wrap;gap:4px}
 .bt{border:0;background:none;padding:4px;min-width:44px;min-height:54px;cursor:pointer;border-radius:12px}
 .bt:active{transform:scale(.92)}
 .kwrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:8px}
 .kwin{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);white-space:nowrap}.kwin input{width:72px;min-height:44px;font-size:16px;padding:8px;border:2px solid var(--line);border-radius:10px;color:var(--ink)}
+.rbhead{display:flex;align-items:center;gap:12px;margin-bottom:4px}.rbdots{display:flex;gap:4px}
+.rbdot{width:22px;height:22px;border-radius:50%;background:#e6ebf1;box-shadow:inset 0 0 0 3px var(--c)}.rbdot.on{background:var(--c)}
+.rbsec{border-radius:18px;overflow:hidden;margin:10px 0;box-shadow:inset 0 0 0 2px var(--c)}
+.rbbar{display:flex;justify-content:space-between;background:var(--c);color:#fff;padding:6px 14px;font-size:15px}
+.rbstrip{display:flex;gap:8px;overflow-x:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.rbstrip.open{flex-wrap:wrap}
+.rbstrip .fv{width:92px;flex:none}.rbstrip.open .fvw{flex:0 0 92px}
+.rbsec .mini{margin:0 10px 10px}
+.fvw{position:relative;flex:none}.fvw .x{position:absolute;top:-4px;right:-4px;width:28px;height:28px;font-size:12px}
+.fv.on{box-shadow:inset 0 0 0 3px var(--c,var(--teal))!important}
 .fvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
 .fv{border:0;border-radius:18px;background:var(--soft);padding:10px 4px;font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer;line-height:1.2;position:relative}
 .fv span{display:block;font-size:36px;line-height:1.15;margin-bottom:4px}
@@ -437,7 +448,7 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
   <div class="kpick" id="kidPick"></div>
   <div class="days" id="kidDays"></div>
   <div id="kidToday"></div>
-  <h3>Fruit &amp; veg I ate today</h3>
+  <h3>🌈 Eat the rainbow</h3>
   <div id="kidFV"></div>
   <h3>Water I drank today</h3>
   <div id="kidWater"></div>
@@ -834,7 +845,9 @@ function cellHTML(i, k) {
 /* ---------- XP ---------- */
 const logOf = (pid, d, k) => get(`log.${pid}.${d}.${k}`) || '';
 const onPlan = (pid, d) => [0, 1, 2].filter(k => logOf(pid, d, k) === 'on').length;
-const done = (pid, d, id) => id === 'meals' ? onPlan(pid, d) >= 2 : !!get(`xp.${pid}.${d}.${id}`);
+const pwater = (pid, d) => +get(`wbt.${pid}.${d}`) || 0;
+const pwGoal = () => { const th = fitTh(); return Math.max(1, Math.round(th.water * 1000 / (th.bottle || 500))); };
+const done = (pid, d, id) => id === 'meals' ? onPlan(pid, d) >= 2 : (id === 'water' && pwater(pid, d) >= pwGoal()) || !!get(`xp.${pid}.${d}.${id}`);
 const penalty = (pid, d) => [0, 1, 2, 3].reduce((t, k) => { const l = logOf(pid, d, k); return t - (PENALTY[l] ? PENALTY[l][k] : 0); }, 0);
 const clean = (pid, d) => [0, 1, 2, 3].every(k => !PENALTY[logOf(pid, d, k)]);
 const perfect = (pid, d) => MISSIONS.every(m => done(pid, d, m.id)) && clean(pid, d);
@@ -918,6 +931,9 @@ function renderToday() {
     return `<div class="card"><h3>${p.name} <em class="${x < 0 ? 'neg' : ''}">${x} / ${100 + PERFECT_XP} XP</em></h3>
       <p class="sub2">Collect them all · ${got} of ${MISSIONS.length}</p><div class="gems">${gems}</div>
       ${pf ? `<div class="perfect">Perfect day! +${PERFECT_XP} bonus XP</div>` : got === MISSIONS.length && !clean(p.id, d) ? `<p class="key">All icons collected, but an off-plan meal blocks the perfect-day bonus.</p>` : `<p class="key">Med meals collects itself after two ✓ meals below. Tap the others as you do them.</p>`}
+      <div class="kwater pw"><p class="sub2" style="margin:0 0 4px">Water · ${pwater(p.id, d)} of ${pwGoal()} bottles (${(fitTh().bottle || 500)} ml)${pwater(p.id, d) >= pwGoal() ? ' 💧 Done!' : ''}</p>
+        <div class="bottles">${Array.from({length: Math.min(12, Math.max(pwGoal() + 2, pwater(p.id, d) + 1, 6))}, (_, i) => `<button class="bt ${i < pwater(p.id, d) ? 'on' : ''}" data-pw="${p.id}.${d}.${i + 1}" aria-label="${i + 1} bottle${i ? 's' : ''}">${BOTTLE(i < pwater(p.id, d))}</button>`).join('')}</div>
+        ${get(`fit.${p.id}.${d}`) && get(`fit.${p.id}.${d}`).water != null ? `<p class="key" style="margin:4px 0 0">Fitbit logged ${(get(`fit.${p.id}.${d}`).water / 1000).toFixed(1)} L</p>` : ''}</div>
       <p class="sub2">What I ate</p><p class="key">✓ ate the plan (or my swap) · ≈ off plan −5 · ✗ junk or fast food −20 (snack −10)</p>${meals}
       ${fitLine(p.id, d)}
       <div class="kcal">${field(`kcal.${p.id}.${d}`, 'Calories today (optional)', 'number')}${get(`kcalsrc.${p.id}.${d}`) === 'health' ? '<span class="src">From Apple Health</span>' : get(`kcalsrc.${p.id}.${d}`) === 'fitbit' ? '<span class="src">From Fitbit</span>' : ''}</div>
@@ -1377,28 +1393,40 @@ const KBADGES = [
   {id: 'first', e: '🥄', n: 'First Bite', type: 'tries', target: 1},
   {id: 'brave', e: '🧭', n: 'Brave Explorer', type: 'tries', target: 5},
   {id: 'rainbow', e: '🌈', n: 'Rainbow Week', type: 'rainbow', target: 5},
+  {id: 'allcolours', e: '🎨', n: 'Rainbow Day', type: 'colours', target: 1},
   {id: 'chef', e: '👩‍🍳', n: 'Little Chef', type: 'days', mission: 'chef', target: 3},
   {id: 'water', e: '💧', n: 'Water Champ', type: 'days', mission: 'water', target: 5},
   {id: 'perfect', e: '⭐', n: 'Perfect Day', type: 'perfect', target: 1},
   {id: 'finish', e: '🏁', n: 'Trail Finisher', type: 'finish'}
 ];
-const BTYPES = {tries: 'Foods tried this week', days: 'Days with an icon', rainbow: 'Days with fruit and veggie', perfect: 'Perfect days', finish: 'Finish the trail'};
+const BTYPES = {tries: 'Foods tried this week', days: 'Days with an icon', rainbow: 'Days with fruit and veggie', colours: 'Days with all 5 rainbow colours', perfect: 'Perfect days', finish: 'Finish the trail'};
 const kMissions = () => Array.isArray(SETUP.kmissions) && SETUP.kmissions.length ? SETUP.kmissions : KMISSIONS;
 const kBadges = () => Array.isArray(SETUP.kbadges) ? SETUP.kbadges : KBADGES;
 const kMaxDay = () => kMissions().reduce((t, m) => t + (+m.xp || 0), 0) + PERFECT_XP;
 function badgeHint(b) {
   const t = +b.target || 1, s = t === 1 ? '' : 's', m = kMissions().find(x => x.id === b.mission);
-  return b.type === 'tries' ? `Try ${t} food${s} this week` : b.type === 'rainbow' ? `Fruit and veggie on ${t} day${s}` : b.type === 'perfect' ? `${t} perfect day${s}` : b.type === 'finish' ? 'Reach the end of the trail' : `${m ? m.n : 'An icon'} on ${t} day${s}`;
+  return b.type === 'tries' ? `Try ${t} food${s} this week` : b.type === 'rainbow' ? `Fruit and veggie on ${t} day${s}` : b.type === 'colours' ? `All 5 rainbow colours on ${t} day${s}` : b.type === 'perfect' ? `${t} perfect day${s}` : b.type === 'finish' ? 'Reach the end of the trail' : `${m ? m.n : 'An icon'} on ${t} day${s}`;
 }
 const fkey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'food';
 const triesOn = (kid, d) => Object.keys(get(`ktry.${kid}.${d}`) || {}).filter(k => get(`ktry.${kid}.${d}.${k}`));
-const FV = {
-  fr: [['Strawberries', '🍓'], ['Bananas', '🍌'], ['Blueberries', '🫐'], ['Mangos', '🥭'], ['Raspberries', 'rasp'], ['Apples', '🍎'], ['Mandarins', '🍊'], ['Oranges', '🍊']],
-  vg: [['Cucumber', '🥒'], ['Tomato', '🍅'], ['Green beans', '🫛']]
-};
 const RASP = '<svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true"><path d="M20 9c-2-4-6-5-9-4 2 1 4 3 6 5M20 9c2-4 6-5 9-4-2 1-4 3-6 5" fill="#3a8f3e"/>' + [[14,15],[20,14],[26,15],[11,21],[17,20],[23,20],[29,21],[14,26],[20,26],[26,26],[17,31],[23,31],[20,35]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#d6224b"/><circle cx="${x - 1.3}" cy="${y - 1.3}" r="1.1" fill="#ff8aa5"/>`).join('') + '</svg>';
 const emo = e => e === 'rasp' ? RASP : esc(e);
-const fvOn = (kid, d, grp) => kidOpts(grp).filter(([n]) => get(`kfv.${kid}.${d}.${fkey(n)}`)).length;
+// Eat the Rainbow: [name, emoji or '' for a coloured drawing, f = fruit / v = veg / o = other]
+const RAINBOW = [
+  {id: 'red', t: 'Red', col: '#d62839', items: [['Strawberries', '🍓', 'f'], ['Cherries', '🍒', 'f'], ['Watermelon', '🍉', 'f'], ['Tomato', '🍅', 'v'], ['Red bell peppers', '', 'v'], ['Raspberries', 'rasp', 'f'], ['Pomegranate', '', 'f'], ['Red grapes', '🍇', 'f'], ['Cranberries', '', 'f'], ['Apples', '🍎', 'f'], ['Beets', '', 'v'], ['Radishes', '', 'v'], ['Red cabbage', '', 'v'], ['Rhubarb', '', 'v'], ['Red chili peppers', '🌶️', 'v'], ['Goji berries', '', 'f'], ['Blood oranges', '🍊', 'f'], ['Red onions', '🧅', 'v'], ['Kidney beans', '🫘', 'o']]},
+  {id: 'orange', t: 'Orange & yellow', col: '#f08c00', items: [['Bananas', '🍌', 'f'], ['Pineapple', '🍍', 'f'], ['Lemons', '🍋', 'f'], ['Yellow bell peppers', '', 'v'], ['Starfruit', '', 'f'], ['Passion fruit', '', 'f'], ['Golden kiwi', '🥝', 'f'], ['Golden beets', '', 'v'], ['Mangos', '🥭', 'f'], ['Sweet corn', '🌽', 'v'], ['Carrots', '🥕', 'v'], ['Oranges', '🍊', 'f'], ['Mandarins', '🍊', 'f'], ['Clementines', '🍊', 'f'], ['Apricots', '', 'f'], ['Peaches', '🍑', 'f'], ['Nectarines', '🍑', 'f'], ['Orange bell peppers', '', 'v'], ['Pumpkin', '🎃', 'v'], ['Cantaloupe', '🍈', 'f'], ['Butternut squash', '', 'v'], ['Persimmons', '', 'f'], ['Sweet potatoes', '🍠', 'v'], ['Papaya', '', 'f'], ['Grapefruit', '', 'f']]},
+  {id: 'green', t: 'Green', col: '#2f9e44', items: [['Spinach', '🥬', 'v'], ['Broccoli', '🥦', 'v'], ['Kale', '🥬', 'v'], ['Green apples', '🍏', 'f'], ['Brussels sprouts', '', 'v'], ['Green grapes', '🍇', 'f'], ['Zucchini', '', 'v'], ['Cucumber', '🥒', 'v'], ['Asparagus', '', 'v'], ['Avocado', '🥑', 'f'], ['Lime', '', 'f'], ['Edamame', '🫛', 'v'], ['Celery', '', 'v'], ['Kiwi fruit', '🥝', 'f'], ['Green bell peppers', '🫑', 'v'], ['Green beans', '🫛', 'v'], ['Peas', '🫛', 'v'], ['Collard greens', '🥬', 'v'], ['Swiss chard', '', 'v'], ['Okra', '', 'v'], ['Lettuce', '🥬', 'v'], ['Honeydew melon', '🍈', 'f']]},
+  {id: 'white', t: 'White & brown', col: '#8d6e63', items: [['Cauliflower', '', 'v'], ['Garlic', '🧄', 'v'], ['Onions', '🧅', 'v'], ['Mushrooms', '🍄', 'v'], ['Potatoes', '🥔', 'v'], ['White beans', '🫘', 'o'], ['Turnips', '', 'v'], ['Coconut', '🥥', 'f'], ['Pears', '🍐', 'f'], ['Parsnips', '', 'v'], ['Brown rice', '🍚', 'o'], ['Bamboo shoots', '', 'v'], ['Dates', '', 'f'], ['Walnuts', '🌰', 'o'], ['Ginger', '🫚', 'v'], ['Almonds', '', 'o'], ['Whole grain bread', '🍞', 'o'], ['Quinoa', '', 'o'], ['Chestnuts', '🌰', 'o'], ['Peanuts', '🥜', 'o']]},
+  {id: 'purple', t: 'Blue & purple', col: '#6741d9', items: [['Blueberries', '🫐', 'f'], ['Blackberries', '', 'f'], ['Blue corn', '🌽', 'v'], ['Elderberries', '', 'f'], ['Black currants', '', 'f'], ['Boysenberries', '', 'f'], ['Raisins', '', 'f'], ['Bilberries', '', 'f'], ['Damson plums', '', 'f'], ['Plums', '', 'f'], ['Eggplant', '🍆', 'v'], ['Purple cabbage', '', 'v'], ['Purple grapes', '🍇', 'f'], ['Purple cauliflower', '', 'v'], ['Purple potatoes', '🥔', 'v'], ['Purple carrots', '🥕', 'v'], ['Acai berries', '', 'f'], ['Figs', '', 'f']]}
+];
+const rbItems = c => { const o = (SETUP.rainbow || {})[c.id]; return Array.isArray(o) ? o.filter(x => x && x.n).map(x => [x.n, x.e || '', x.t || 'f']) : c.items; };
+// a simple round fruit in the colour, for foods with no emoji
+const blob = (col, name) => `<svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true"><path d="M21 6c1-4 5-6 9-5-2 3-5 5-9 5Z" fill="#3a8f3e"/><circle cx="20" cy="22" r="17" fill="${col}"/><circle cx="13" cy="15" r="5" fill="#fff" opacity=".35"/><text x="20" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#fff" font-family="sans-serif">${esc(name[0])}</text></svg>`;
+const rbPic = (e, col, n) => e === 'rasp' ? RASP : e ? esc(e) : blob(col, n);
+const rbMarked = (kid, d) => RAINBOW.map(c => rbItems(c).filter(([n]) => get(`kfv.${kid}.${d}.${fkey(n)}`)));
+const rbColours = (kid, d) => rbMarked(kid, d).filter(a => a.length).length;
+const fvOn = (kid, d, grp) => rbMarked(kid, d).flat().filter(([, , t]) => t === (grp === 'fr' ? 'f' : 'v')).length;
+
 const kwGoal = () => Math.max(1, +(SETUP.kwgoal) || 3);
 const kwater = (kid, d) => +get(`kwater.${kid}.${d}`) || 0;
 const kdone = (kid, d, id) => (id === 'water' && kwater(kid, d) >= kwGoal()) || (id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`) || (id === 'fruit' && fvOn(kid, d, 'fr') > 0) || (id === 'veg' && fvOn(kid, d, 'vg') > 0));
@@ -1413,6 +1441,7 @@ function kbadgeEarned(kid, b) {
   const days = f => DAYS.filter(f).length, t = +b.target || 1;
   if (b.type === 'tries') return weekTries(kid) >= t;
   if (b.type === 'rainbow') return days(d => kdone(kid, d, 'fruit') && kdone(kid, d, 'veg')) >= t;
+  if (b.type === 'colours') return days(d => rbColours(kid, d) === 5) >= t;
   if (b.type === 'days') return days(d => kdone(kid, d, b.mission)) >= t;
   if (b.type === 'perfect') return days(d => kperfect(kid, d)) >= t;
   if (b.type === 'finish') return finishedOn(kid) >= 0;
@@ -1420,9 +1449,9 @@ function kbadgeEarned(kid, b) {
 }
 const passport = kid => Object.entries((SETUP.passport || {})[kid] || {}).filter(([k, v]) => v && v.f);
 let KID = lsGet('levelup_kid', {id: 'ethan'}).id, tryOpen = false, tryFood = null, kEdit = false;
-function kidOpts(slot) { const o = (SETUP.kidmenu || {})[slot]; return Array.isArray(o) ? o.filter(x => x && x.n).map(x => [x.n, x.e || '🍽️']) : (slot === 't' ? TRY_FOODS : FV[slot] || KID_MENU[slot].o); }
+function kidOpts(slot) { const o = (SETUP.kidmenu || {})[slot]; return Array.isArray(o) ? o.filter(x => x && x.n).map(x => [x.n, x.e || '🍽️']) : (slot === 't' ? TRY_FOODS : KID_MENU[slot].o); }
 function saveKidOpts(slot, arr) { putSetup('kidmenu.' + slot, arr.map(([n, e]) => ({n, e}))); }
-const KSLOTNAME = {fr: 'Fruit I ate', vg: 'Veggies I ate', b: 'Breakfast', l: 'Lunch', v: 'Dinner veggie', s: 'Snack', t: 'Foods to try'};
+const KSLOTNAME = {b: 'Breakfast', l: 'Lunch', v: 'Dinner veggie', s: 'Snack', t: 'Foods to try'};
 function optEditor(slot) {
   return `<div class="kslot"><p class="kh">${KSLOTNAME[slot]}</p><div>${kidOpts(slot).map(([n, e], i) => `<span class="chipx">${emo(e)} ${esc(n)}<button class="x" data-kopt-del="${slot}" data-i="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('')}</div>
     <div class="addrow"><input class="emo" type="text" id="ke_${slot}" placeholder="🍽️" maxlength="8" aria-label="Emoji"><input type="text" id="kn_${slot}" placeholder="Add a choice" maxlength="40"><button class="btn go" data-kopt-add="${slot}">Add</button>${(SETUP.kidmenu || {})[slot] ? `<button class="btn edit" data-kopt-reset="${slot}">Reset to starter list</button>` : ''}</div></div>`;
@@ -1445,7 +1474,7 @@ function renderKids(force) {
   const dinner = MENU[sel] && R[MENU[sel][2]] ? R[MENU[sel][2]].n : 'Family dinner';
   $('kEdit').className = 'btn edit' + (kEdit ? ' on' : ''); $('kEdit').textContent = kEdit ? '✓ Done editing' : '✏️ Grown-up edit';
   $('kEditNote').textContent = kEdit ? 'Change the food choices, remove stamps or undo today’s tries. Changes apply to both boys.' : '';
-  if (kEdit) $('kidFood').innerHTML = ['fr', 'vg', 'b', 'l', 'v', 's', 't'].map(optEditor).join('');
+  if (kEdit) $('kidFood').innerHTML = ['b', 'l', 'v', 's', 't'].map(optEditor).join('');
   else $('kidFood').innerHTML = ['b', 'l', 'v', 's'].map(slot => { const cur = get(`kpick.${kid.id}.${d}.${slot}`) || '';
     return `<div class="kslot"><p class="kh">${KID_MENU[slot].t}${slot === 'v' ? ` <small>with ${esc(dinner)}</small>` : ''}</p><div class="kchoices">${kidOpts(slot).map(([n, e]) =>
       `<button data-kpick="kpick.${kid.id}.${d}.${slot}" data-v="${esc(n)}" class="${cur === n ? 'on' : ''}" aria-pressed="${cur === n}"><span>${e}</span>${esc(n)}</button>`).join('')}</div></div>`; }).join('');
@@ -1512,7 +1541,7 @@ document.addEventListener('click', e => {
   if (ds.unpt) { const [d, id] = ds.unpt.split('.');
     if (id === 'tried') { triesOn(KID, d).forEach(k => { const p = ((SETUP.passport || {})[KID] || {})[k]; put(`ktry.${KID}.${d}.${k}`, ''); if (p) putSetup(`passport.${KID}.${k}`, (p.t || 1) <= 1 ? null : Object.assign({}, p, {t: p.t - 1})); }); }
     else if (id === 'water') putMany({[`kxp.${KID}.${d}.water`]: false, [`kwater.${KID}.${d}`]: 0});
-    else if (id === 'fruit' || id === 'veg') { const o = {[`kxp.${KID}.${d}.${id}`]: false}; kidOpts(id === 'fruit' ? 'fr' : 'vg').forEach(([n]) => { o[`kfv.${KID}.${d}.${fkey(n)}`] = false; }); putMany(o); }
+    else if (id === 'fruit' || id === 'veg') { const o = {[`kxp.${KID}.${d}.${id}`]: false}; RAINBOW.forEach(c => rbItems(c).forEach(([n, , ty]) => { if (ty === (id === 'fruit' ? 'f' : 'v')) o[`kfv.${KID}.${d}.${fkey(n)}`] = false; })); putMany(o); }
     else put(`kxp.${KID}.${d}.${id}`, false);
     return; }
   if (ds.kbset) { const p = `kbadgeset.${KID}.${ds.kbset}`; put(p, ds.v === 'off' ? 'off' : ds.v === 'on' ? 'on' : ''); if (ds.v === 'off') put(`kreward.${KID}.${ds.kbset}`, false); return; }
@@ -1534,12 +1563,19 @@ function renderKidWater(kid, d) {
     <div class="kwrow"><b>${n} of ${g} bottles${n >= g ? ' 💧 Done!' : ''}</b><label class="kwin">or type how many <input type="number" id="kwNum" inputmode="numeric" min="0" max="20" value="${n || ''}" placeholder="0"></label></div>
     ${kEdit ? `<div class="kwrow"><label class="kwin">Daily goal for both boys <input type="number" id="kwGoal" min="1" max="12" value="${g}"> bottles</label><button class="btn go" id="kwGoalSave">Save goal</button></div>` : ''}</div>`;
 }
+let rbOpen = {};
 function renderKidFV(kid, d) {
-  if (kEdit) { $('kidFV').innerHTML = '<p class="key">Edit the fruit and veg lists in “Fruit I ate” and “Veggies I ate” below.</p>'; return; }
-  $('kidFV').innerHTML = [['fr', 'Fruit', 'fruit'], ['vg', 'Veggies', 'veg']].map(([g, t]) => {
-    const n = fvOn(kid.id, d, g);
-    return `<div class="kslot"><p class="kh">${t} <small>${n ? `${n} today ✓` : 'tap what you ate'}</small></p><div class="fvgrid">${kidOpts(g).map(([nm, e]) => { const p = `kfv.${kid.id}.${d}.${fkey(nm)}`, on = !!get(p);
-      return `<button class="fv ${on ? 'on' : ''}" data-path="${p}" aria-pressed="${on}"><span>${emo(e)}</span>${esc(nm)}</button>`; }).join('')}</div></div>`; }).join('');
+  const marked = rbMarked(kid.id, d), nc = marked.filter(a => a.length).length;
+  const dots = RAINBOW.map((c, i) => `<span class="rbdot ${marked[i].length ? 'on' : ''}" style="--c:${c.col}" title="${c.t}"></span>`).join('');
+  $('kidFV').innerHTML = `<div class="rbhead"><div class="rbdots">${dots}</div><b>${nc === 5 ? 'All 5 colours today! 🌈' : `${nc} of 5 colours today`}</b></div>
+    <p class="key">Tap everything you ate today. Any fruit collects 🍎 Fruit, any veggie collects 🥦 Veggie.</p>` +
+    RAINBOW.map((c, ci) => { const items = rbItems(c), on = marked[ci].length, open = rbOpen[c.id] || kEdit;
+      const tiles = items.map(([nm, e, ty], ii) => { const p = `kfv.${kid.id}.${d}.${fkey(nm)}`, sel2 = !!get(p);
+        return `<div class="fvw"><button class="fv ${sel2 ? 'on' : ''}" data-path="${p}" aria-pressed="${sel2}" style="--c:${c.col}"><span>${rbPic(e, c.col, nm)}</span>${esc(nm)}</button>${kEdit ? `<button class="x" data-rbdel="${c.id}" data-i="${ii}" aria-label="Remove ${esc(nm)}">✕</button>` : ''}</div>`; }).join('');
+      return `<div class="rbsec" style="--c:${c.col}"><div class="rbbar"><b>${c.t}</b><span>${on ? `${on} ✓` : ''}</span></div>
+        <div class="rbstrip ${open ? 'open' : ''}">${tiles}</div>
+        ${kEdit ? `<div class="addrow"><input class="emo" type="text" id="rbe_${c.id}" placeholder="🍽️" maxlength="8" aria-label="Emoji (optional)"><input type="text" id="rbn_${c.id}" placeholder="Add a food" maxlength="30"><select id="rbt_${c.id}" aria-label="Fruit or veggie"><option value="f">Fruit</option><option value="v">Veggie</option><option value="o">Other</option></select><button class="btn go" data-rbadd="${c.id}">Add</button>${(SETUP.rainbow || {})[c.id] ? `<button class="btn edit" data-rbreset="${c.id}">Reset</button>` : ''}</div>`
+          : `<button class="mini" data-rbmore="${c.id}">${open ? 'Show less' : `Show all ${items.length}`}</button>`}</div>`; }).join('');
 }
 function logTry(rate) {
   const kid = KID, d = DAYS[sel], k = fkey(tryFood.n), already = get(`ktry.${kid}.${d}.${k}`);
@@ -1553,6 +1589,11 @@ document.addEventListener('click', e => {
   const ds = t.dataset;
   if (t.id === 'kEdit') { kEdit = !kEdit; tryOpen = false; kmDraft = null; kbDraft = null; renderKids(); return; }
   if (ds.koptDel) { const a = kidOpts(ds.koptDel).slice(); a.splice(+ds.i, 1); saveKidOpts(ds.koptDel, a); return; }
+  if (ds.rbmore) { rbOpen[ds.rbmore] = !rbOpen[ds.rbmore]; renderKids(true); return; }
+  if (ds.rbdel) { const c = RAINBOW.find(x => x.id === ds.rbdel), a = rbItems(c).slice(); a.splice(+ds.i, 1); putSetup('rainbow.' + c.id, a.map(([n, e, t]) => ({n, e, t}))); return; }
+  if (ds.rbadd) { const c = RAINBOW.find(x => x.id === ds.rbadd), n = $('rbn_' + c.id).value.trim(); if (!n) return;
+    putSetup('rainbow.' + c.id, rbItems(c).concat([[n.slice(0, 30), $('rbe_' + c.id).value.trim(), $('rbt_' + c.id).value]]).map(([n2, e, t]) => ({n: n2, e, t}))); return; }
+  if (ds.rbreset) { putSetup('rainbow.' + ds.rbreset, null); return; }
   if (ds.koptAdd) { const sl = ds.koptAdd, n = $('kn_' + sl).value.trim(), e2 = $('ke_' + sl).value.trim() || '🍽️'; if (!n) return; saveKidOpts(sl, kidOpts(sl).concat([[n.slice(0, 40), e2]])); return; }
   if (ds.koptReset) { putSetup('kidmenu.' + ds.koptReset, null); return; }
   if (ds.stampdel) { putSetup(`passport.${KID}.${ds.stampdel}`, null); return; }
@@ -1581,7 +1622,7 @@ function renderCalLinks() { const el = $('calLinks'); if (el) el.innerHTML = PEO
 // straight from Google (nothing goes through any other server) and saves a summary to the shared week.
 const FIT_SCOPES = ['activity_and_fitness', 'health_metrics_and_measurements', 'sleep', 'nutrition'].map(s => `https://www.googleapis.com/auth/googlehealth.${s}.readonly`).join(' ');
 const HAPI = 'https://health.googleapis.com/v4/users/me/dataTypes/';
-const FIT_DEFAULTS = {steps: 7500, azm: 20, sleep: 7, water: 2, boss: 15};
+const FIT_DEFAULTS = {steps: 7500, azm: 20, sleep: 7, water: 2, boss: 15, bottle: 500};
 const fitCfg = () => (SETUP.fitbit || {});
 const fitTh = () => Object.assign({}, FIT_DEFAULTS, fitCfg().th || {});
 let ME = lsGet('levelup_me', {id: ''}).id, fitBusy = false, fitMsg = '', fitOpen = false, fitToken = null, fitExp = 0;
@@ -1653,6 +1694,7 @@ async function fitSync(pid) {
     out[`fit.${pid}.${d}`] = Object.assign(x, {at: Date.now()});
     if ((x.steps || 0) >= th.steps || (x.azm || 0) >= th.azm || (x.exMin || 0) >= 20) { if (!get(`xp.${pid}.${d}.walk`)) { out[`xp.${pid}.${d}.walk`] = true; out[`fitxp.${pid}.${d}.walk`] = true; } }
     if ((x.sleep || 0) >= th.sleep * 60) { if (!get(`xp.${pid}.${d}.sleep`)) { out[`xp.${pid}.${d}.sleep`] = true; out[`fitxp.${pid}.${d}.sleep`] = true; } }
+    if (x.water != null) { const nb = Math.round(x.water / (th.bottle || 500)); if (nb > pwater(pid, d)) out[`wbt.${pid}.${d}`] = nb; }
     if ((x.water || 0) >= th.water * 1000) { if (!get(`xp.${pid}.${d}.water`)) { out[`xp.${pid}.${d}.water`] = true; out[`fitxp.${pid}.${d}.water`] = true; } }
     if (x.kcal > 0 && (!get(`kcal.${pid}.${d}`) || ['fitbit', 'health'].includes(get(`kcalsrc.${pid}.${d}`)))) { out[`kcal.${pid}.${d}`] = String(x.kcal); out[`kcalsrc.${pid}.${d}`] = 'fitbit'; }
     if ((x.azm || 0) >= th.boss || (x.exMin || 0) >= th.boss) bossDays++;
@@ -1691,7 +1733,7 @@ function renderFit() {
       <h3>Fitbit sync settings</h3>
       <p class="key">These apply to both of you. Syncing only ever adds ticks. It never removes one you made.</p>
       <div class="mrow"><label class="pts">Walk icon at <input type="number" data-fth="steps" value="${th.steps}" min="0" step="500"> steps</label><label class="pts">or <input type="number" data-fth="azm" value="${th.azm}" min="0"> active zone min</label></div>
-      <div class="mrow"><label class="pts">Sleep icon at <input type="number" data-fth="sleep" value="${th.sleep}" min="0" step="0.5"> hours asleep</label><label class="pts">Hydration at <input type="number" data-fth="water" value="${th.water}" min="0" step="0.25"> litres</label></div>
+      <div class="mrow"><label class="pts">Sleep icon at <input type="number" data-fth="sleep" value="${th.sleep}" min="0" step="0.5"> hours asleep</label><label class="pts">Hydration at <input type="number" data-fth="water" value="${th.water}" min="0" step="0.25"> litres</label><label class="pts">Bottle size <input type="number" data-fth="bottle" value="${th.bottle}" min="100" step="50"> ml</label></div>
       <div class="mrow"><label class="pts">Boss-battle walk on days with <input type="number" data-fth="boss" value="${th.boss}" min="0"> active zone min or workout min</label></div>
       <div class="row"><button class="btn go" id="fthSave">Save settings</button></div>
       <h3>Connect to Google (one time, on a computer)</h3>
@@ -1796,6 +1838,7 @@ document.addEventListener('change', e => {
   const p = e.target.dataset && e.target.dataset.choose; if (!p) return;
   put(p, e.target.value === e.target.dataset.def ? '' : e.target.value);
 });
+document.addEventListener('click', e => { const t = e.target.closest('[data-pw]'); if (!t) return; const [pid, d, n] = t.dataset.pw.split('.'); const p = `wbt.${pid}.${d}`; put(p, pwater(pid, d) === +n ? +n - 1 : +n); });
 document.addEventListener('change', e => { if (e.target.id === 'kwNum') { const v = Math.max(0, Math.min(20, Math.round(+e.target.value || 0))); e.target.blur(); put(`kwater.${KID}.${DAYS[sel]}`, v); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'kwNum') e.target.blur(); if (e.key === 'Escape' && sheetSlot >= 0) closeSheet(); if (e.key === 'Enter' && e.target.id === 'planOwnText') $('planOwnSave').click(); });
 document.addEventListener('change', e => {
