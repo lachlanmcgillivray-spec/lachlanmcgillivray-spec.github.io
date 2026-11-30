@@ -853,7 +853,7 @@ function cellHTML(i, k) {
 const logOf = (pid, d, k) => get(`log.${pid}.${d}.${k}`) || '';
 const onPlan = (pid, d) => [0, 1, 2].filter(k => logOf(pid, d, k) === 'on').length;
 // bottles = whichever is more: what you tapped, or what Fitbit says you logged
-const fitBottles = (pid, d) => { const f = get(`fit.${pid}.${d}`); return f && f.water ? Math.round(f.water / (fitTh().bottle || 500)) : 0; };
+const fitBottles = (pid, d) => { const f = get(`fit.${pid}.${d}`); return f && f.water ? Math.floor(f.water / (fitTh().bottle || 500) + 0.01) : 0; };
 const pwater = (pid, d) => Math.max(+get(`wbt.${pid}.${d}`) || 0, fitBottles(pid, d));
 const pwGoal = () => { const th = fitTh(); return Math.max(1, Math.round(th.water * 1000 / (th.bottle || 500))); };
 const done = (pid, d, id) => id === 'meals' ? onPlan(pid, d) >= 2 : (id === 'water' && pwater(pid, d) >= pwGoal()) || !!get(`xp.${pid}.${d}.${id}`);
@@ -1747,7 +1747,7 @@ async function fitSync(pid, silent) {
     out[`fit.${pid}.${d}`] = Object.assign(x, {at: Date.now()});
     if ((x.steps || 0) >= th.steps || (x.azm || 0) >= th.azm || (x.exMin || 0) >= 20) { if (!get(`xp.${pid}.${d}.walk`)) { out[`xp.${pid}.${d}.walk`] = true; out[`fitxp.${pid}.${d}.walk`] = true; } }
     if ((x.sleep || 0) >= th.sleep * 60) { if (!get(`xp.${pid}.${d}.sleep`)) { out[`xp.${pid}.${d}.sleep`] = true; out[`fitxp.${pid}.${d}.sleep`] = true; } }
-    if (x.water != null) { const nb = Math.round(x.water / (th.bottle || 500)); if (nb > pwater(pid, d)) out[`wbt.${pid}.${d}`] = nb; }
+    if (x.water != null) { const nb = Math.floor(x.water / (th.bottle || 500) + 0.01); if (nb > pwater(pid, d)) out[`wbt.${pid}.${d}`] = nb; }
     if ((x.water || 0) >= th.water * 1000) { if (!get(`xp.${pid}.${d}.water`)) { out[`xp.${pid}.${d}.water`] = true; out[`fitxp.${pid}.${d}.water`] = true; } }
     if (x.kcal > 0 && (!get(`kcal.${pid}.${d}`) || ['fitbit', 'health'].includes(get(`kcalsrc.${pid}.${d}`)))) { out[`kcal.${pid}.${d}`] = String(x.kcal); out[`kcalsrc.${pid}.${d}`] = 'fitbit'; }
     if ((x.azm || 0) >= th.boss || (x.exMin || 0) >= th.boss) bossDays++;
