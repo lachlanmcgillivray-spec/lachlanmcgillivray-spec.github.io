@@ -74,6 +74,10 @@ nav{background:rgba(8,14,30,.55)!important;-webkit-backdrop-filter:blur(8px);bac
 .rbsec .mini{margin:0 10px 10px}
 .fvw{position:relative;flex:none}.fvw .x{position:absolute;top:-4px;right:-4px;width:28px;height:28px;font-size:12px}
 .fv.on{box-shadow:inset 0 0 0 3px var(--c,var(--teal))!important}
+.simplefv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sbox{border:0;border-radius:24px;background:var(--soft);padding:18px 10px;font:inherit;color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 3px var(--line)}
+.sbox span{display:block;font-size:64px;line-height:1.1}.sbox b{display:block;font-size:20px;margin-top:6px}.sbox small{display:block;font-size:14px;color:var(--muted)}
+.sbox.on{background:#e8f7f4;box-shadow:inset 0 0 0 4px var(--teal)}.sbox.on small{color:var(--teal);font-weight:bold}
 .fvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
 .fv{border:0;border-radius:18px;background:var(--soft);padding:10px 4px;font:inherit;font-size:13px;font-weight:bold;color:var(--ink);cursor:pointer;line-height:1.2;position:relative}
 .fv span{display:block;font-size:36px;line-height:1.15;margin-bottom:4px}
@@ -1575,7 +1579,10 @@ function renderKidFV(kid, d) {
       return `<div class="rbsec" style="--c:${c.col}"><div class="rbbar"><b>${c.t}</b><span>${on ? `${on} ✓` : ''}</span></div>
         <div class="rbstrip ${open ? 'open' : ''}">${tiles}</div>
         ${kEdit ? `<div class="addrow"><input class="emo" type="text" id="rbe_${c.id}" placeholder="🍽️" maxlength="8" aria-label="Emoji (optional)"><input type="text" id="rbn_${c.id}" placeholder="Add a food" maxlength="30"><select id="rbt_${c.id}" aria-label="Fruit or veggie"><option value="f">Fruit</option><option value="v">Veggie</option><option value="o">Other</option></select><button class="btn go" data-rbadd="${c.id}">Add</button>${(SETUP.rainbow || {})[c.id] ? `<button class="btn edit" data-rbreset="${c.id}">Reset</button>` : ''}</div>`
-          : `<button class="mini" data-rbmore="${c.id}">${open ? 'Show less' : `Show all ${items.length}`}</button>`}</div>`; }).join('');
+          : `<button class="mini" data-rbmore="${c.id}">${open ? 'Show less' : `Show all ${items.length}`}</button>`}</div>`; }).join('')
+    + `<p class="kh" style="margin-top:14px">Or just tap a box</p><div class="simplefv">${[['fruit', '🍎', 'I ate a fruit'], ['veg', '🥦', 'I ate a veggie']].map(([id, e, t]) => {
+      const on = kdone(kid.id, d, id), viaRb = on && !get(`kxp.${kid.id}.${d}.${id}`);
+      return `<button class="sbox ${on ? 'on' : ''}" ${viaRb ? 'aria-disabled="true"' : `data-path="kxp.${kid.id}.${d}.${id}"`} aria-pressed="${on}"><span>${e}</span><b>${t}</b><small>${on ? 'Done! ✓' : 'Tap me'}</small></button>`; }).join('')}</div>`;
 }
 function logTry(rate) {
   const kid = KID, d = DAYS[sel], k = fkey(tryFood.n), already = get(`ktry.${kid}.${d}.${k}`);
