@@ -1431,9 +1431,11 @@ const rbMarked = (kid, d) => RAINBOW.map(c => rbItems(c).filter(([n]) => get(`kf
 const rbColours = (kid, d) => rbMarked(kid, d).filter(a => a.length).length;
 const fvOn = (kid, d, grp) => rbMarked(kid, d).flat().filter(([, , t]) => t === (grp === 'fr' ? 'f' : 'v')).length;
 
-const kwGoal = () => Math.max(1, +(SETUP.kwgoal) || 3);
+const KW_DEFAULT = {ethan: 2, fynn: 1.5};
+const kwSize = () => +SETUP.kwsize || 750;
+const kwGoal = kid => Math.max(0.5, +((SETUP.kwgoals || {})[kid]) || KW_DEFAULT[kid] || 2);
 const kwater = (kid, d) => +get(`kwater.${kid}.${d}`) || 0;
-const kdone = (kid, d, id) => (id === 'water' && kwater(kid, d) >= kwGoal()) || (id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`) || (id === 'fruit' && fvOn(kid, d, 'fr') > 0) || (id === 'veg' && fvOn(kid, d, 'vg') > 0));
+const kdone = (kid, d, id) => (id === 'water' && kwater(kid, d) >= kwGoal(kid)) || (id === 'tried' ? triesOn(kid, d).length > 0 : !!get(`kxp.${kid}.${d}.${id}`) || (id === 'fruit' && fvOn(kid, d, 'fr') > 0) || (id === 'veg' && fvOn(kid, d, 'vg') > 0));
 const kperfect = (kid, d) => kMissions().every(m => kdone(kid, d, m.id));
 const kidDayXP = (kid, d) => kMissions().reduce((t, m) => t + (kdone(kid, d, m.id) ? (+m.xp || 0) : 0), 0) + (kperfect(kid, d) ? PERFECT_XP : 0);
 const weekTries = kid => DAYS.reduce((t, d) => t + triesOn(kid, d).length, 0);
@@ -1540,8 +1542,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || !t.closest('#s-kids')) return; const ds = t.dataset;
-  if (ds.kw) { const p = `kwater.${KID}.${DAYS[sel]}`, v = +ds.kw; put(p, kwater(KID, DAYS[sel]) === v ? v - 1 : v); return; }
-  if (t.id === 'kwGoalSave') { putSetup('kwgoal', Math.max(1, Math.min(12, +$('kwGoal').value || 3))); return; }
+  if (ds.kw) { const p = `kwater.${KID}.${DAYS[sel]}`, v = +ds.kw, cur = kwater(KID, DAYS[sel]); put(p, cur === v ? v - 0.5 : cur === v - 0.5 ? v - 1 : v); return; }
+  if (t.id === 'kwGoalSave') { const g = {}; KIDS.forEach(k => { g[k.id] = Math.max(0.5, Math.min(8, Math.round((+$('kwg_' + k.id).value || KW_DEFAULT[k.id]) * 2) / 2)); }); putSetup('kwgoals', g); putSetup('kwsize', Math.max(100, +$('kwSize').value || 750)); return; }
   if (ds.unpt) { const [d, id] = ds.unpt.split('.');
     if (id === 'tried') { triesOn(KID, d).forEach(k => { const p = ((SETUP.passport || {})[KID] || {})[k]; put(`ktry.${KID}.${d}.${k}`, ''); if (p) putSetup(`passport.${KID}.${k}`, (p.t || 1) <= 1 ? null : Object.assign({}, p, {t: p.t - 1})); }); }
     else if (id === 'water') putMany({[`kxp.${KID}.${d}.water`]: false, [`kwater.${KID}.${d}`]: 0});
@@ -1560,12 +1562,19 @@ document.addEventListener('click', e => {
   if (t.id === 'kbReset') { putSetup('kbadges', null); kbDraft = null; return; }
 });
 const BOTTLE = (on) => `<svg viewBox="0 0 24 40" width="28" height="46" aria-hidden="true"><rect x="8" y="1.5" width="8" height="5" rx="1.5" fill="${on ? '#1d6fb8' : '#c3ccd8'}"/><path d="M8 6.5h8v3l3 4v22a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-22l3-4Z" fill="${on ? '#4ea8de' : '#fff'}" stroke="${on ? '#1d6fb8' : '#b8c4d4'}" stroke-width="1.6"/>${on ? '<path d="M7 20h10M7 25h10" stroke="#bfe3fa" stroke-width="1.4"/>' : ''}</svg>`;
+// bottle drawing filled to a fraction (0, 0.5 or 1)
+const BOTTLEF = f => { const id = 'bf' + Math.round(f * 100), on = f > 0, stop = (1 - f) * 100;
+  return `<svg viewBox="0 0 24 40" width="28" height="46" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="${stop}%" stop-color="#fff"/><stop offset="${stop}%" stop-color="#4ea8de"/></linearGradient></defs><rect x="8" y="1.5" width="8" height="5" rx="1.5" fill="${on ? '#1d6fb8' : '#c3ccd8'}"/><path d="M8 6.5h8v3l3 4v22a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-22l3-4Z" fill="url(#${id})" stroke="${on ? '#1d6fb8' : '#b8c4d4'}" stroke-width="1.6"/></svg>`; };
+const fmtB = n => (Math.round(n * 2) / 2).toString().replace('.5', '½').replace(/^0½/, '½');
 function renderKidWater(kid, d) {
-  const n = kwater(kid.id, d), g = kwGoal(), show = Math.min(12, Math.max(g + 2, n + 1, 6)), a = document.activeElement;
-  if (a && a.id === 'kwNum') return; // don't redraw under someone typing
-  $('kidWater').innerHTML = `<div class="kwater"><div class="bottles">${Array.from({length: show}, (_, i) => `<button class="bt ${i < n ? 'on' : ''}" data-kw="${i + 1}" aria-label="${i + 1} bottle${i ? 's' : ''}">${BOTTLE(i < n)}</button>`).join('')}</div>
-    <div class="kwrow"><b>${n} of ${g} bottles${n >= g ? ' 💧 Done!' : ''}</b><label class="kwin">or type how many <input type="number" id="kwNum" inputmode="numeric" min="0" max="20" value="${n || ''}" placeholder="0"></label></div>
-    ${kEdit ? `<div class="kwrow"><label class="kwin">Daily goal for both boys <input type="number" id="kwGoal" min="1" max="12" value="${g}"> bottles</label><button class="btn go" id="kwGoalSave">Save goal</button></div>` : ''}</div>`;
+  const n = kwater(kid.id, d), g = kwGoal(kid.id), sz = kwSize(), a = document.activeElement;
+  if (a && (a.id === 'kwNum' || /^kwg_|kwSize/.test(a.id))) return; // don't redraw under someone typing
+  const show = Math.min(8, Math.max(Math.ceil(g) + 1, Math.ceil(n) + 1, 3)), L = x => (x * sz / 1000).toFixed(1).replace(/\.0$/, '');
+  $('kidWater').innerHTML = `<div class="kwater"><div class="bottles">${Array.from({length: show}, (_, i) => { const f = Math.max(0, Math.min(1, n - i));
+      return `<button class="bt ${f ? 'on' : ''}" data-kw="${i + 1}" aria-label="${i + 1} bottle${i ? 's' : ''}">${BOTTLEF(f)}</button>`; }).join('')}</div>
+    <div class="kwrow"><b>${fmtB(n)} of ${fmtB(g)} bottle${g > 1 ? 's' : ''} · ${L(n)} of ${L(g)} L${n >= g ? ' 💧 Done!' : ''}</b><label class="kwin">or type how many <input type="number" id="kwNum" inputmode="decimal" min="0" max="20" step="0.5" value="${n || ''}" placeholder="0"></label></div>
+    <p class="key" style="margin:4px 0 0">Tap a bottle once for full, again for half.</p>
+    ${kEdit ? `<div class="kwrow"><label class="kwin">Bottle size <input type="number" id="kwSize" min="100" step="50" value="${sz}"> ml</label>${KIDS.map(k => `<label class="kwin">${k.name}'s goal <input type="number" id="kwg_${k.id}" min="0.5" max="8" step="0.5" value="${kwGoal(k.id)}"> bottles</label>`).join('')}<button class="btn go" id="kwGoalSave">Save</button></div>` : ''}</div>`;
 }
 let rbOpen = {};
 function renderKidFV(kid, d) {
@@ -1846,7 +1855,7 @@ document.addEventListener('change', e => {
   put(p, e.target.value === e.target.dataset.def ? '' : e.target.value);
 });
 document.addEventListener('click', e => { const t = e.target.closest('[data-pw]'); if (!t) return; const [pid, d, n] = t.dataset.pw.split('.'); const p = `wbt.${pid}.${d}`; put(p, pwater(pid, d) === +n ? +n - 1 : +n); });
-document.addEventListener('change', e => { if (e.target.id === 'kwNum') { const v = Math.max(0, Math.min(20, Math.round(+e.target.value || 0))); e.target.blur(); put(`kwater.${KID}.${DAYS[sel]}`, v); } });
+document.addEventListener('change', e => { if (e.target.id === 'kwNum') { const v = Math.max(0, Math.min(20, Math.round((+e.target.value || 0) * 2) / 2)); e.target.blur(); put(`kwater.${KID}.${DAYS[sel]}`, v); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'kwNum') e.target.blur(); if (e.key === 'Escape' && sheetSlot >= 0) closeSheet(); if (e.key === 'Enter' && e.target.id === 'planOwnText') $('planOwnSave').click(); });
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || t.dataset.plan === undefined) return;
