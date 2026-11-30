@@ -33,14 +33,14 @@ button,input,textarea,select{font:inherit}
 h1{font-size:clamp(40px,9vw,60px);line-height:1;margin:18px 0 4px;letter-spacing:.02em}
 h1 span{color:var(--lemon)}
 .sub{color:#e6eef8;font-size:18px;margin:0 0 12px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-.hero{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--navy)}
+.hero{position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--navy)}
 .hero svg{width:100%;height:100%;display:block}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.2) 35%,rgba(0,0,0,.3) 70%,rgba(0,0,0,.45))}
-.hphoto{position:absolute;inset:-2%;background:center 45%/cover no-repeat;opacity:0;transition:opacity .9s ease}
+.hero::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.2) 35%,rgba(0,0,0,.3) 70%,rgba(0,0,0,.45))}
+.hphoto{position:absolute;top:-2%;right:-2%;bottom:-2%;left:-2%;background:center 45%/cover no-repeat;opacity:0;transition:opacity .9s ease}
 .hphoto.on{opacity:1;animation:kb 40s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
 .thumb,.tprev{position:relative}
-.tp{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .4s}.tp.on{opacity:1}
+.tp{position:absolute;top:0;right:0;bottom:0;left:0;background:center/cover no-repeat;opacity:0;transition:opacity .4s}.tp.on{opacity:1}
 .tprev span{z-index:1}
 @media(prefers-reduced-motion:reduce){.hphoto.on{animation:none}}
 .head{position:relative;z-index:1}
@@ -186,7 +186,7 @@ body.kidmode .players,body.kidmode .where{display:none}
 .card-pc .by{display:block;font-size:11px;color:var(--muted);padding:0 8px}
 .card-pc.locked{background:rgba(255,255,255,.1);color:#cfe0f5;cursor:default;box-shadow:none}
 .card-pc.locked .ph{background:rgba(0,0,0,.25)}.card-pc.locked .by{color:#9fb3cc}
-#pc{position:fixed;inset:0;z-index:30;background:rgba(5,10,25,.7);display:none;align-items:center;justify-content:center;padding:16px}
+#pc{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:rgba(5,10,25,.7);display:none;align-items:center;justify-content:center;padding:16px}
 #pc.on{display:flex}
 #pcBox{background:#fff;color:var(--ink);border-radius:24px;overflow:hidden;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;animation:pop .45s ease-out;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .pc-photo{height:min(46vh,320px);background:var(--navy)}.pc-photo img,.pc-photo svg{width:100%;height:100%;object-fit:cover;display:block}
@@ -224,7 +224,7 @@ h3{font-size:20px;margin:22px 0 8px}
 .meal u{display:block;font-size:13px;margin-top:auto;padding-top:8px;opacity:.85}
 .flag{display:inline-block;font-size:13px;line-height:1.3;background:#fff6d6;color:#5a4a10;border-radius:10px;padding:2px 8px;margin-top:6px;font-weight:bold}
 .alt{display:block;font-size:13px;color:var(--purple);margin-top:2px}
-#sheet{position:fixed;inset:0;z-index:20;background:rgba(10,20,40,.55);display:none;align-items:flex-end;justify-content:center}
+#sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:rgba(10,20,40,.55);display:none;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
 .panel{background:#fff;color:var(--ink);width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
 .panel h2{font-size:24px}
@@ -282,7 +282,7 @@ select{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--line);
 .days button.on .st{color:var(--lemon)}
 .trail{margin-top:12px;background:rgba(8,14,30,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:22px;padding:14px 14px 10px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .trail h2{font-size:22px;margin:0;color:#fff}.trail p{margin:2px 0 0;color:#cfe0f5;font-size:14px}
-.tfig{position:relative;height:230px;margin-top:6px}.tfig svg{position:absolute;inset:0;width:100%;height:100%}
+.tfig{position:relative;height:230px;margin-top:6px}.tfig svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .where{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
 .where div{background:rgba(0,0,0,.2);border-radius:14px;padding:10px 12px;font-size:14px;color:#cfe0f5;line-height:1.35}
 .where b{color:#fff;font-size:16px}
@@ -484,6 +484,9 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
 </div></main>
 
 <script>
+/* Small fill-ins so older iPads (Safari 11–12) can run this page */
+if (!Object.fromEntries) Object.fromEntries = function (a) { var o = {}; Array.prototype.forEach.call(a, function (p) { o[p[0]] = p[1]; }); return o; };
+if (!Array.prototype.flat) Array.prototype.flat = function () { return [].concat.apply([], this); };
 {
 let WEEK = 'week1', START = new Date(2026, 10, 30), TRAIL, MENU, R, GROCERIES, PREP, todayIdx = -1, sel = 0;
 const PEOPLE = [{id:'lachlan', name:'Lachlan'}, {id:'ashley', name:'Ashley'}];
@@ -924,7 +927,7 @@ function drawTrail() {
     out += `<line x1="${o.x}" x2="${o.x}" y1="${o.y}" y2="${cy + 11}" stroke="${o.p.c}" stroke-width="2"/><circle cx="${o.x}" cy="${cy}" r="11" fill="${o.p.c}" stroke="#1d3557" stroke-width="2"/><text x="${o.x}" y="${cy + 4}" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213d">${o.p.name[0]}</text>`; });
   svg.innerHTML = out;
 }
-const trailRO = new ResizeObserver(drawTrail); trailRO.observe($('trailSvg'));
+if (window.ResizeObserver) { const trailRO = new ResizeObserver(drawTrail); trailRO.observe($('trailSvg')); } else { window.addEventListener('resize', drawTrail); window.addEventListener('orientationchange', () => setTimeout(drawTrail, 300)); }
 // what each daily icon needs, with progress where we know it
 function gemReq(pid, d, id) {
   const th = fitTh(), f = get(`fit.${pid}.${d}`) || {}, n = x => Math.round(x).toLocaleString('en-CA');
@@ -1731,7 +1734,7 @@ async function fitSync(pid, silent) {
   const D = {}, errs = [], diag = {}; DAYS.forEach(d => { D[d] = {}; });
   const S0 = ymd(START), S7 = ymd(addDays(START, 7)), S8 = ymd(addDays(START, 8));
   const jobs = [
-    rollup('steps', token).then(a => a.forEach(x => { D[x.d].steps = pick(x.v, /count/i) ?? pick(x.v, /./); })),
+    rollup('steps', token).then(a => a.forEach(x => { const c1 = pick(x.v, /count/i); D[x.d].steps = c1 != null ? c1 : pick(x.v, /./); })),
     rollup('active-zone-minutes', token).then(a => a.forEach(x => { const s = leaves(x.v).filter(([p]) => /sum|minutes/i.test(p)).reduce((t, [, n]) => t + n, 0); D[x.d].azm = Math.round(s); })),
     // water and food: add up each logged entry ourselves (amountConsumed.milliliters / energy.kcal)
     hreq('hydration-log/dataPoints?pageSize=1000', token).then(j => { let c = 0; (j.dataPoints || []).forEach(p => {
