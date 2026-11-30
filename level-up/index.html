@@ -272,6 +272,7 @@ select{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--line);
 .gem.on{color:var(--ink);box-shadow:inset 0 0 0 2px var(--gc)}
 .gem.on i{background:var(--gc);color:#fff;animation:pop .35s ease-out}
 .gem.auto{cursor:default}
+.bonus{margin:-2px 0 8px}.bonus b{color:var(--teal)}.bonus span{display:block;font-size:12px}
 .gem .rq{display:block;font-style:normal;font-size:11px;line-height:1.25;color:var(--muted);margin-top:4px;font-weight:normal}
 .gem.on .rq{color:var(--ink)}
 .gem.crown.on{background:var(--lemon);box-shadow:none}.gem.crown.on i{background:var(--ink);color:var(--lemon)}
@@ -497,7 +498,10 @@ const MISSIONS = [
   {id:'sleep', name:'Sleep opportunity', hint:'Get to bed in time for a full night', xp:10},
   {id:'checkin', name:'Daily check-in', hint:'Open this page and tick your day', xp:5}
 ];
-const BOSS_XP = 150, PERFECT_XP = 25, MAX_XP = 850 + 7 * PERFECT_XP;
+const BOSS_XP = 150, PERFECT_XP = 25;
+// Step-by-step points: each meal logged ✓ (+5, up to 4), each water bottle (+2, up to the goal), every 1,000 steps (+1, up to 10)
+const BONUS = {meal: 5, bottle: 2, kSteps: 1, maxSteps: 10};
+const DAY_MAX = 100 + PERFECT_XP + 4 * 5 + 8 + 10, MAX_XP = 7 * DAY_MAX + 150;
 // A perfect day = every icon collected and no off-plan or junk meals logged. Worth +25 bonus XP.
 const ICONS = {
   meals:{c:'#2a9d8f', s:'<path d="M3 12h18a9 9 0 0 1-18 0Z"/><path d="M12 3c-2 2-2 4 0 6M8 5c-1 1.5-1 3 0 4M16 5c1 1.5 1 3 0 4"/>'},
@@ -687,7 +691,9 @@ function write(p, v) {
   if (docRef) docRef.set(nest(p, v), {merge: true}).catch(err => offline(err));
   else { pending = deepMerge(pending, nest(p, v)); savePending(); }
 }
-function put(p, v) { setLocal(p, v); cache(); renderAll(); write(p, v); }
+let xpWatch = null;
+function put(p, v) { xpWatch = xpWatch || Object.fromEntries(FAMILY.map(q => [q.id, totalXP(q.id)])); setLocal(p, v); cache(); renderAll(); write(p, v); xpGain(); }
+function xpGain() { if (!xpWatch) return; const g = FAMILY.map(q => [q, totalXP(q.id) - xpWatch[q.id]]).filter(([, n]) => n > 0); xpWatch = null; if (g.length) toast(g.map(([q, n]) => `+${n} XP for ${q.name}! ${kmFor(totalXP(q.id)).toFixed(1)} km along the trail`).join(' · ')); }
 function putSetup(p, v) {
   setIn(SETUP, p, v); lsSet('levelup_setup', SETUP);
   if (setupRef) setupRef.set(nest(p, v), {merge: true}).catch(err => offline(err));
@@ -860,7 +866,14 @@ const done = (pid, d, id) => id === 'meals' ? onPlan(pid, d) >= 2 : (id === 'wat
 const penalty = (pid, d) => [0, 1, 2, 3].reduce((t, k) => { const l = logOf(pid, d, k); return t - (PENALTY[l] ? PENALTY[l][k] : 0); }, 0);
 const clean = (pid, d) => [0, 1, 2, 3].every(k => !PENALTY[logOf(pid, d, k)]);
 const perfect = (pid, d) => MISSIONS.every(m => done(pid, d, m.id)) && clean(pid, d);
-const dayXP = (pid, d) => MISSIONS.reduce((t, m) => t + (done(pid, d, m.id) ? m.xp : 0), 0) + (perfect(pid, d) ? PERFECT_XP : 0) + penalty(pid, d);
+function bonusParts(pid, d) {
+  const f = get(`fit.${pid}.${d}`) || {};
+  return {meals: [0, 1, 2, 3].filter(k => logOf(pid, d, k) === 'on').length * BONUS.meal,
+    water: Math.min(pwater(pid, d), pwGoal()) * BONUS.bottle,
+    steps: Math.min(BONUS.maxSteps, Math.floor((f.steps || 0) / 1000) * BONUS.kSteps)};
+}
+const bonusXP = (pid, d) => { const b = bonusParts(pid, d); return b.meals + b.water + b.steps; };
+const dayXP = (pid, d) => MISSIONS.reduce((t, m) => t + (done(pid, d, m.id) ? m.xp : 0), 0) + (perfect(pid, d) ? PERFECT_XP : 0) + bonusXP(pid, d) + penalty(pid, d);
 // trail progress: finishXP of points = the whole trail
 const kmFor = xp => Math.max(0, Math.min(TRAIL.km, xp / FINISH_XP * TRAIL.km));
 function finishedOn(pid) { let t = walksDone(pid) >= 5 ? BOSS_XP : 0; for (let i = 0; i < 7; i++) { t += anyDayXP(pid, DAYS[i]); if (t >= FINISH_XP) return i; } return -1; }
@@ -869,7 +882,7 @@ const lost = pid => -DAYS.reduce((t, d) => t + penalty(pid, d), 0);
 const walksDone = pid => +get(`walks.${pid}`) || 0;
 const anyDayXP = (pid, d) => isKid(pid) ? kidDayXP(pid, d) : dayXP(pid, d);
 const totalXP = pid => DAYS.reduce((t, d) => t + anyDayXP(pid, d), 0) + (walksDone(pid) >= 5 ? BOSS_XP : 0);
-const level = xp => xp >= 850 ? 'Level 5' : xp >= 650 ? 'Level 4' : xp >= 400 ? 'Level 3' : xp >= 175 ? 'Level 2' : 'Level 1';
+const level = xp => xp >= 1000 ? 'Level 5' : xp >= 750 ? 'Level 4' : xp >= 450 ? 'Level 3' : xp >= 175 ? 'Level 2' : 'Level 1';
 
 /* ---------- view ---------- */
 const $ = id => document.getElementById(id);
@@ -949,7 +962,9 @@ function renderToday() {
     const gems = MISSIONS.map(m => { const on = done(p.id, d, m.id), auto = m.id === 'meals', rq = gemReq(p.id, d, m.id);
       return `<button class="gem ${on ? 'on' : ''} ${auto ? 'auto' : ''}" style="--gc:${ICONS[m.id].c}" ${auto ? 'aria-disabled="true"' : `data-path="xp.${p.id}.${d}.${m.id}"`} aria-pressed="${on}" title="${esc(m.name + ': ' + m.hint)}"><i>${svgI(m.id)}</i><b>${m.name.replace('Mediterranean meals', 'Med meals').replace('Sleep opportunity', 'Sleep').replace('Walk or recovery', 'Walk').replace('Daily check-in', 'Check-in').replace('Smart drinks', 'Smart drink')}</b><small>+${m.xp}</small><em class="rq">${rq}</em></button>`; }).join('')
       + `<div class="gem crown ${pf ? 'on' : ''}" style="--gc:#14213d"><i>${svgI('crown')}</i><b>Perfect</b><small>+${PERFECT_XP}</small><em class="rq">All 7, no ≈ or ✗ meals</em></div>`;
-    return `<div class="card"><h3>${p.name} <em class="${x < 0 ? 'neg' : ''}">${x} / ${100 + PERFECT_XP} XP</em></h3>
+    const bp = bonusParts(p.id, d);
+    return `<div class="card"><h3>${p.name} <em class="${x < 0 ? 'neg' : ''}">${x} / ${DAY_MAX} XP</em></h3>
+      <p class="key bonus">Points for each step: meals ✓ <b>+${bp.meals}</b> · water bottles <b>+${bp.water}</b> · steps <b>+${bp.steps}</b> <span>(+5 a meal, +2 a bottle, +1 per 1,000 steps)</span></p>
       <p class="sub2">Collect them all · ${got} of ${MISSIONS.length}</p><div class="gems">${gems}</div>
       ${pf ? `<div class="perfect">Perfect day! +${PERFECT_XP} bonus XP</div>` : got === MISSIONS.length && !clean(p.id, d) ? `<p class="key">All icons collected, but an off-plan meal blocks the perfect-day bonus.</p>` : `<p class="key">Walk, Sleep and Hydration tick themselves from Fitbit and your water bottles. Tap the others as you do them.</p>`}
       <div class="kwater pw"><p class="sub2" style="margin:0 0 4px">Water · ${pwater(p.id, d)} of ${pwGoal()} bottles (${(fitTh().bottle || 500)} ml)${pwater(p.id, d) >= pwGoal() ? ' 💧 Done!' : ''}</p>
@@ -1670,11 +1685,13 @@ let ME = lsGet('levelup_me', {id: ''}).id, fitBusy = false, fitMsg = '', fitOpen
 const tokenOk = () => fitToken && Date.now() < fitExp - 60000;
 function putMany(obj) {
   // several changes at once: one redraw, one save
+  xpWatch = xpWatch || Object.fromEntries(FAMILY.map(q => [q.id, totalXP(q.id)]));
   let merged = {};
   Object.keys(obj).forEach(p => { setLocal(p, obj[p]); merged = deepMerge(merged, nest(p, obj[p])); });
   cache(); renderAll();
   if (docRef) docRef.set(merged, {merge: true}).catch(err => offline(err));
   else { pending = deepMerge(pending, merged); savePending(); }
+  xpGain();
 }
 function getToken(clientId) {
   return new Promise((res, rej) => {
