@@ -147,7 +147,8 @@ body.kidmode .players,body.kidmode .where{display:none}
 .ktok{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ktok button,.kcrown{border:0;border-radius:20px;background:var(--soft);padding:12px 6px 10px;text-align:center;font:inherit;color:var(--muted);cursor:pointer;line-height:1.15;box-shadow:inset 0 0 0 3px transparent}
 .ktok span,.kcrown span{display:block;font-size:40px;line-height:1.1;filter:grayscale(1);opacity:.45;margin-bottom:4px}
-.ktok b,.kcrown b{display:block;font-size:15px}.ktok small,.kcrown small{font-size:12px}
+.ktok b,.kcrown b{display:block;font-size:15px}
+.ktok .rq{display:block;font-style:normal;font-size:11px;line-height:1.25;margin-top:3px;color:var(--muted)}.ktok small,.kcrown small{font-size:12px}
 .ktok button.on{background:#e8f7f4;color:var(--ink);box-shadow:inset 0 0 0 3px var(--teal)}
 .ktok button.on span,.kcrown.on span{filter:none;opacity:1;animation:pop .35s ease-out}
 .kcrown{cursor:default}.kcrown.on{background:var(--lemon);color:var(--ink)}
@@ -271,6 +272,8 @@ select{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--line);
 .gem.on{color:var(--ink);box-shadow:inset 0 0 0 2px var(--gc)}
 .gem.on i{background:var(--gc);color:#fff;animation:pop .35s ease-out}
 .gem.auto{cursor:default}
+.gem .rq{display:block;font-style:normal;font-size:11px;line-height:1.25;color:var(--muted);margin-top:4px;font-weight:normal}
+.gem.on .rq{color:var(--ink)}
 .gem.crown.on{background:var(--lemon);box-shadow:none}.gem.crown.on i{background:var(--ink);color:var(--lemon)}
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 .perfect{background:var(--lemon);color:var(--ink);border-radius:12px;padding:8px 12px;font-weight:bold;margin:4px 0 8px}
@@ -907,6 +910,18 @@ function drawTrail() {
   svg.innerHTML = out;
 }
 const trailRO = new ResizeObserver(drawTrail); trailRO.observe($('trailSvg'));
+// what each daily icon needs, with progress where we know it
+function gemReq(pid, d, id) {
+  const th = fitTh(), f = get(`fit.${pid}.${d}`) || {}, n = x => Math.round(x).toLocaleString('en-CA');
+  if (id === 'meals') return `2 meals ✓ below · ${onPlan(pid, d)}/2`;
+  if (id === 'plants') return '5 fruit &amp; veg · tap when done';
+  if (id === 'drinks') return 'No pop or energy drinks';
+  if (id === 'walk') return `${n(th.steps)} steps or ${th.azm} zone min${f.steps != null ? ` · now ${n(f.steps)}` : ''}`;
+  if (id === 'water') return `${pwGoal()} bottles (${th.water} L) · ${pwater(pid, d)}/${pwGoal()}`;
+  if (id === 'sleep') return `${th.sleep}h asleep${f.sleep != null ? ` · got ${Math.floor(f.sleep / 60)}h ${String(f.sleep % 60).padStart(2, '0')}m` : ''}`;
+  if (id === 'checkin') return 'Tap once you’ve checked in';
+  return '';
+}
 function renderPlayers() {
   renderTrail();
   $('players').innerHTML = PEOPLE.map(p => { const x = totalXP(p.id); return `<div class="pl"><span class="lv">${level(x)}</span><b>${p.name}</b>
@@ -929,12 +944,12 @@ function renderToday() {
         <div class="seg" role="group" aria-label="${lab}">${LOGS.map(o => `<button data-log="log.${p.id}.${d}.${k}" data-v="${o.v}" class="${l === o.v ? 'on' : ''}" aria-pressed="${l === o.v}" aria-label="${o.a}" title="${o.a}">${o.t}</button>`).join('')}</div>
         ${l === 'off' || l === 'junk' ? `<div class="ni">${field(`lognote.${p.id}.${d}.${k}`, 'What did you have instead?')}</div>` : ''}</div>`; }).join('');
     const got = MISSIONS.filter(m => done(p.id, d, m.id)).length, pf = perfect(p.id, d);
-    const gems = MISSIONS.map(m => { const on = done(p.id, d, m.id), auto = m.id === 'meals';
-      return `<button class="gem ${on ? 'on' : ''} ${auto ? 'auto' : ''}" style="--gc:${ICONS[m.id].c}" ${auto ? 'aria-disabled="true"' : `data-path="xp.${p.id}.${d}.${m.id}"`} aria-pressed="${on}" title="${esc(m.name + ': ' + m.hint)}"><i>${svgI(m.id)}</i><b>${m.name.replace('Mediterranean meals', 'Med meals').replace('Sleep opportunity', 'Sleep').replace('Walk or recovery', 'Walk').replace('Daily check-in', 'Check-in').replace('Smart drinks', 'Smart drink')}</b><small>+${m.xp}</small></button>`; }).join('')
-      + `<div class="gem crown ${pf ? 'on' : ''}" style="--gc:#14213d"><i>${svgI('crown')}</i><b>Perfect</b><small>+${PERFECT_XP}</small></div>`;
+    const gems = MISSIONS.map(m => { const on = done(p.id, d, m.id), auto = m.id === 'meals', rq = gemReq(p.id, d, m.id);
+      return `<button class="gem ${on ? 'on' : ''} ${auto ? 'auto' : ''}" style="--gc:${ICONS[m.id].c}" ${auto ? 'aria-disabled="true"' : `data-path="xp.${p.id}.${d}.${m.id}"`} aria-pressed="${on}" title="${esc(m.name + ': ' + m.hint)}"><i>${svgI(m.id)}</i><b>${m.name.replace('Mediterranean meals', 'Med meals').replace('Sleep opportunity', 'Sleep').replace('Walk or recovery', 'Walk').replace('Daily check-in', 'Check-in').replace('Smart drinks', 'Smart drink')}</b><small>+${m.xp}</small><em class="rq">${rq}</em></button>`; }).join('')
+      + `<div class="gem crown ${pf ? 'on' : ''}" style="--gc:#14213d"><i>${svgI('crown')}</i><b>Perfect</b><small>+${PERFECT_XP}</small><em class="rq">All 7, no ≈ or ✗ meals</em></div>`;
     return `<div class="card"><h3>${p.name} <em class="${x < 0 ? 'neg' : ''}">${x} / ${100 + PERFECT_XP} XP</em></h3>
       <p class="sub2">Collect them all · ${got} of ${MISSIONS.length}</p><div class="gems">${gems}</div>
-      ${pf ? `<div class="perfect">Perfect day! +${PERFECT_XP} bonus XP</div>` : got === MISSIONS.length && !clean(p.id, d) ? `<p class="key">All icons collected, but an off-plan meal blocks the perfect-day bonus.</p>` : `<p class="key">Med meals collects itself after two ✓ meals below. Tap the others as you do them.</p>`}
+      ${pf ? `<div class="perfect">Perfect day! +${PERFECT_XP} bonus XP</div>` : got === MISSIONS.length && !clean(p.id, d) ? `<p class="key">All icons collected, but an off-plan meal blocks the perfect-day bonus.</p>` : `<p class="key">Walk, Sleep and Hydration tick themselves from Fitbit and your water bottles. Tap the others as you do them.</p>`}
       <div class="kwater pw"><p class="sub2" style="margin:0 0 4px">Water · ${pwater(p.id, d)} of ${pwGoal()} bottles (${(fitTh().bottle || 500)} ml)${pwater(p.id, d) >= pwGoal() ? ' 💧 Done!' : ''}</p>
         <div class="bottles">${Array.from({length: Math.min(12, Math.max(pwGoal() + 2, pwater(p.id, d) + 1, 6))}, (_, i) => `<button class="bt ${i < pwater(p.id, d) ? 'on' : ''}" data-pw="${p.id}.${d}.${i + 1}" aria-label="${i + 1} bottle${i ? 's' : ''}">${BOTTLE(i < pwater(p.id, d))}</button>`).join('')}</div>
         ${get(`fit.${p.id}.${d}`) && get(`fit.${p.id}.${d}`).water != null ? `<p class="key" style="margin:4px 0 0">Fitbit logged ${(get(`fit.${p.id}.${d}`).water / 1000).toFixed(1)} L</p>` : ''}</div>
@@ -1463,6 +1478,13 @@ function optEditor(slot) {
     <div class="addrow"><input class="emo" type="text" id="ke_${slot}" placeholder="🍽️" maxlength="8" aria-label="Emoji"><input type="text" id="kn_${slot}" placeholder="Add a choice" maxlength="40"><button class="btn go" data-kopt-add="${slot}">Add</button>${(SETUP.kidmenu || {})[slot] ? `<button class="btn edit" data-kopt-reset="${slot}">Reset to starter list</button>` : ''}</div></div>`;
 }
 
+function kidReq(kid, d, m) {
+  if (m.id === 'tried') return 'Log a new food below';
+  if (m.id === 'fruit') return `Tick a fruit in the rainbow${fvOn(kid, d, 'fr') ? ` · ${fvOn(kid, d, 'fr')} ✓` : ''}`;
+  if (m.id === 'veg') return `Tick a veggie in the rainbow${fvOn(kid, d, 'vg') ? ` · ${fvOn(kid, d, 'vg')} ✓` : ''}`;
+  if (m.id === 'water') return `${fmtB(kwGoal(kid))} bottles · ${fmtB(kwater(kid, d))} so far`;
+  return esc(m.h || '');
+}
 function renderKids(force) {
   const ae = document.activeElement; if (!force && ae && ae.matches && ae.matches('#s-kids .editor input, #s-kids .editor select, #s-kids .addrow input')) return; // don't redraw under someone typing
   const kid = KIDS.find(k => k.id === KID) || KIDS[0], d = DAYS[sel], x = totalXP(kid.id), dx = kidDayXP(kid.id, d);
@@ -1473,7 +1495,7 @@ function renderKids(force) {
     <div class="bar kb"><i style="width:${Math.min(100, dx / (MX || 1) * 100)}%;background:${kid.c}"></i></div>
     ${kEdit ? missionEditor() : ''}<h3>Collect them all! <small>${got} of ${KM.length}</small></h3>
     <div class="ktok">${KM.map(m => { const on = kdone(kid.id, d, m.id);
-      return `<button class="${on ? 'on' : ''}" ${m.auto ? 'data-trynow="1"' : `data-path="kxp.${kid.id}.${d}.${m.id}"`} aria-pressed="${on}"><span>${m.e}</span><b>${m.n}</b><small>${m.auto && !on ? 'Tap to try!' : '+' + m.xp}</small></button>`; }).join('')}
+      return `<button class="${on ? 'on' : ''}" ${m.auto ? 'data-trynow="1"' : `data-path="kxp.${kid.id}.${d}.${m.id}"`} aria-pressed="${on}"><span>${m.e}</span><b>${m.n}</b><small>${m.auto && !on ? 'Tap to try!' : '+' + m.xp}</small><em class="rq">${kidReq(kid.id, d, m)}</em></button>`; }).join('')}
       <div class="kcrown ${pf ? 'on' : ''}"><span>👑</span><b>${pf ? 'Perfect day!' : 'Perfect day'}</b><small>+${PERFECT_XP}</small></div></div>`;
   renderKidFV(kid, d); renderKidWater(kid, d);
   // food picks
@@ -1687,13 +1709,20 @@ async function fitSync(pid, silent) {
   try { token = await getToken(cid); } catch (e) { fitBusy = false; fitMsg = '⚠️ ' + e.message; renderFit(); return; }
   fitAutoAt = Date.now();
   fitMsg = 'Reading your Fitbit data…'; renderFit();
-  const D = {}, errs = []; DAYS.forEach(d => { D[d] = {}; });
+  const D = {}, errs = [], diag = {}; DAYS.forEach(d => { D[d] = {}; });
   const S0 = ymd(START), S7 = ymd(addDays(START, 7)), S8 = ymd(addDays(START, 8));
   const jobs = [
     rollup('steps', token).then(a => a.forEach(x => { D[x.d].steps = pick(x.v, /count/i) ?? pick(x.v, /./); })),
     rollup('active-zone-minutes', token).then(a => a.forEach(x => { const s = leaves(x.v).filter(([p]) => /sum|minutes/i.test(p)).reduce((t, [, n]) => t + n, 0); D[x.d].azm = Math.round(s); })),
-    rollup('hydration-log', token).then(a => a.forEach(x => { const ml = pick(x.v, /millilit|ml\b|volume/i); if (ml != null) D[x.d].water = Math.round(ml); })),
-    rollup('nutrition-log', token).then(a => a.forEach(x => { const k = pick(x.v, /energy.*kcal|kcal/i, /fat/i); if (k != null) D[x.d].kcal = Math.round(k); })),
+    // water and food: add up each logged entry ourselves (amountConsumed.milliliters / energy.kcal)
+    hreq('hydration-log/dataPoints?pageSize=1000', token).then(j => { let c = 0; (j.dataPoints || []).forEach(p => {
+      const h = p.hydrationLog || valueOf(p), iv = h.interval || {}, d = dayFromYMD(iv.civilStartTime && iv.civilStartTime.date) || dayFromTime(iv.startTime || (p.sampleTime && p.sampleTime.physicalTime));
+      const ml = h.amountConsumed && h.amountConsumed.milliliters != null ? +h.amountConsumed.milliliters : pick(h, /millilit/i);
+      if (d && ml != null) { D[d].water = (D[d].water || 0) + ml; c++; } }); diag.water = c; }),
+    hreq('nutrition-log/dataPoints?pageSize=1000', token).then(j => { let c = 0; (j.dataPoints || []).forEach(p => {
+      const nl = p.nutritionLog || valueOf(p), iv = nl.interval || {}, d = dayFromYMD(iv.civilStartTime && iv.civilStartTime.date) || dayFromTime(iv.startTime);
+      const k = nl.energy && nl.energy.kcal != null ? +nl.energy.kcal : null;
+      if (d && k != null) { D[d].kcal = (D[d].kcal || 0) + k; c++; } }); diag.food = c; }),
     hreq(`sleep/dataPoints?pageSize=25&filter=${encodeURIComponent(`sleep.interval.civil_end_time >= "${S0}" AND sleep.interval.civil_end_time < "${S8}"`)}`, token).then(j => (j.dataPoints || []).forEach(p => {
       const s = p.sleep || valueOf(p), iv = s.interval || {}, d = dayFromYMD(iv.civilEndTime && iv.civilEndTime.date) || dayFromTime(iv.endTime);
       const m = s.summary && s.summary.minutesAsleep != null ? +s.summary.minutesAsleep : null;
@@ -1708,6 +1737,8 @@ async function fitSync(pid, silent) {
   ].map(pr => pr.catch(e => errs.push(e.message)));
   await Promise.all(jobs);
   // turn the numbers into ticks (only ever adds ticks; never removes one you made)
+  DAYS.forEach(d => { if (D[d].water != null) D[d].water = Math.round(D[d].water); if (D[d].kcal != null) D[d].kcal = Math.round(D[d].kcal); });
+  lsSet('levelup_fitdiag', {at: Date.now(), water: diag.water, food: diag.food, errs});
   const th = fitTh(), out = {}; let n = 0, bossDays = 0;
   DAYS.forEach(d => {
     const x = D[d]; if (!Object.keys(x).length) return; n++;
@@ -1750,7 +1781,7 @@ function renderFit() {
       ${cid ? `<span class="who">I'm ${PEOPLE.map(p => `<button data-me="${p.id}" class="${ME === p.id ? 'on' : ''}">${p.name}</button>`).join('')}</span>
       <button class="btn go" id="fitGo" ${fitBusy || !ME ? 'disabled' : ''}>${fitBusy ? 'Syncing…' : 'Sync my Fitbit'}</button>` : `<span class="key" style="margin:0">Not connected yet.</span>`}
       <button class="btn edit" id="fitSet">${fitOpen ? 'Close' : cid ? 'Settings' : 'Set up'}</button></div>
-    ${fitMsg ? `<p class="key fitmsg">${esc(fitMsg)}</p>` : ''}${!fitMsg && ago ? `<p class="key fitmsg">Last synced ${ago}.</p>` : ''}${cid && !ME ? '<p class="key fitmsg">Tap your name first. This phone will remember it.</p>' : ''}
+    ${fitMsg ? `<p class="key fitmsg">${esc(fitMsg)}${(() => { const g = lsGet('levelup_fitdiag', {}); return g.at && /✓/.test(fitMsg) ? ` Found ${g.water || 0} water log${g.water === 1 ? '' : 's'} and ${g.food || 0} food log${g.food === 1 ? '' : 's'} this week.` : ''; })()}</p>` : ''}${!fitMsg && ago ? `<p class="key fitmsg">Last synced ${ago}.</p>` : ''}${cid && !ME ? '<p class="key fitmsg">Tap your name first. This phone will remember it.</p>' : ''}
     ${fitOpen ? `<div class="fitset">
       <h3>Fitbit sync settings</h3>
       <p class="key">These apply to both of you. Syncing only ever adds ticks. It never removes one you made.</p>
