@@ -9,6 +9,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1d3557">
+<script>
+/* If anything goes wrong (often on older iPads), show the problem on screen so it can be fixed. Plain old JavaScript on purpose. */
+window.onerror = function (msg, src, line, col) {
+  if (!msg || String(msg) === 'Script error.') return;
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; d.setAttribute('style', 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#c1121f;color:#fff;padding:12px 14px;border-radius:14px;font:14px/1.4 Helvetica,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)'); (document.body || document.documentElement).appendChild(d); }
+  d.innerHTML = '<b>Something went wrong on this device.</b><br>Please send a screenshot of this box:<br>' + String(msg).replace(/</g, '&lt;') + ' (line ' + line + ', col ' + col + ')<br>' + navigator.userAgent.replace(/</g, '&lt;');
+};
+</script>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>
 /*
