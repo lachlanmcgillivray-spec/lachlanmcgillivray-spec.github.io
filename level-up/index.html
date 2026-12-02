@@ -496,7 +496,8 @@ footer{color:var(--muted);font-size:14px;margin-top:30px;border-top:1px solid va
 /* Small fill-ins so older iPads (Safari 11–12) can run this page */
 if (!Object.fromEntries) Object.fromEntries = function (a) { var o = {}; Array.prototype.forEach.call(a, function (p) { o[p[0]] = p[1]; }); return o; };
 if (!Array.prototype.flat) Array.prototype.flat = function () { return [].concat.apply([], this); };
-{
+// Everything runs inside one function (not a bare { } block): older iPad Safari loses track of variables in blocks
+(function () {
 let WEEK = 'week1', START = new Date(2026, 10, 30), TRAIL, MENU, R, GROCERIES, PREP, todayIdx = -1, sel = 0;
 const PEOPLE = [{id:'lachlan', name:'Lachlan'}, {id:'ashley', name:'Ashley'}];
 const DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
@@ -1961,7 +1962,7 @@ function fitAuto() {
 }
 setTimeout(fitAuto, 5000); setInterval(fitAuto, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fitAuto, 1500); });
-}
+})();
 </script>
 </body>
 </html>
