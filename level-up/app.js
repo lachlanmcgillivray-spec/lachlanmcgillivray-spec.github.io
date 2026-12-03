@@ -3768,6 +3768,19 @@ if (!Array.prototype.flat) Array.prototype.flat = function () {
   }
   setTimeout(fitAuto, 5000);
   setInterval(fitAuto, 60000);
+  // Pages left open overnight (like the wall iPad) move to the new day by themselves.
+  var loadedDay = new Date().toDateString();
+  function checkNewDay() {
+    if (new Date().toDateString() === loadedDay) return;
+    var a = document.activeElement;
+    if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; // not while someone is typing
+    location.reload();
+  }
+  setInterval(checkNewDay, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkNewDay();
+  });
+  window.addEventListener('pageshow', checkNewDay);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) setTimeout(fitAuto, 1500);
   });

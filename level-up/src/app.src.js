@@ -1468,5 +1468,15 @@ function fitAuto() {
   if (Date.now() - fitAutoAt > 9 * 60000) fitSync(ME, true);
 }
 setTimeout(fitAuto, 5000); setInterval(fitAuto, 60000);
+// Pages left open overnight (like the wall iPad) move to the new day by themselves.
+const loadedDay = new Date().toDateString();
+function checkNewDay() {
+  if (new Date().toDateString() === loadedDay) return;
+  const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; // not while someone is typing
+  location.reload();
+}
+setInterval(checkNewDay, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewDay(); });
+window.addEventListener('pageshow', checkNewDay);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fitAuto, 1500); });
 })();
