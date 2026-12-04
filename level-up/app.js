@@ -133,48 +133,62 @@ if (!Array.prototype.flat) Array.prototype.flat = function () {
         km: 0,
         el: 200,
         n: 'Glade Wharf',
-        w: "Lake Te Anau",
-        s: 'Start'
+        s: 'Start',
+        img: 'Glade Wharf - 2013.04 - panoramio.jpg',
+        d: 'The start, at the head of Lake Te Anau. Walkers arrive by boat from Te Anau Downs and set off along the Clinton River.'
       }, {
         km: 5,
         el: 200,
         n: 'Clinton Hut',
-        s: 'Clinton'
+        s: 'Clinton',
+        img: 'Clinton Hut - 2013.04 - panoramio.jpg',
+        d: 'The first night’s hut, in the beech forest beside the Clinton River. A glow-worm grotto is a short walk away, and kiwi can be heard calling after dark.'
       }, {
         km: 13,
         el: 330,
-        n: 'Hirere Falls'
+        n: 'Hirere Falls',
+        img: 'Milford Track Hirere Falls.jpg',
+        d: 'One of the waterfalls spilling down the huge rock walls of the Clinton Valley on day two.'
       }, {
         km: 22.5,
         el: 600,
         n: 'Mintaro Hut',
-        s: 'Mintaro'
+        s: 'Mintaro',
+        img: 'Milford Track Mintaro Hut.jpg',
+        d: 'The hut at the head of the Clinton Valley, about 600 m up: the last stop before the big climb to the pass.'
       }, {
         km: 26,
         el: 1154,
         n: 'Mackinnon Pass',
-        w: "Mackinnon Pass",
-        s: 'Pass'
+        s: 'Pass',
+        img: 'Lake Te Anau Mackinnon Memorial Cross 1.jpg',
+        d: 'The highest point of the track at 1,154 m, marked by a memorial to explorer Quintin McKinnon. On a clear day you can see down both valleys.'
       }, {
         km: 31,
         el: 500,
         n: 'Sutherland Falls',
-        w: "Sutherland Falls"
+        w: 'Sutherland Falls',
+        d: 'One of New Zealand’s highest waterfalls, dropping 580 m in three leaps from Lake Quill. A side trip from Quintin Shelter.'
       }, {
         km: 35.5,
         el: 150,
         n: 'Dumpling Hut',
-        s: 'Dumpling'
+        s: 'Dumpling',
+        img: 'Heading for Dumpling Hut - panoramio.jpg',
+        d: 'The third and last hut, down in the Arthur Valley after the long descent from the pass.'
       }, {
         km: 45,
         el: 60,
-        n: 'Giant Gate Falls'
+        n: 'Giant Gate Falls',
+        cat: 'Giant Gate Falls',
+        d: 'The last big waterfall on the track, best seen from the swing bridge over the Arthur River.'
       }, {
         km: 53.5,
         el: 0,
         n: 'Sandfly Point',
-        w: "Milford Sound",
-        s: 'Finish'
+        s: 'Finish',
+        img: 'Sandfly Point, End of Milford Track - 2013.04 - panoramio.jpg',
+        d: 'The finish, on Milford Sound. A short boat ride takes walkers across to Milford.'
       }]
     },
     inca: {
@@ -2196,14 +2210,48 @@ if (!Array.prototype.flat) Array.prototype.flat = function () {
       title: p.title
     } : null;
   }
+  async function commonsCat(cat, text) {
+    var r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=categorymembers&gcmtype=file&gcmlimit=20&gcmtitle=' + encodeURIComponent('Category:' + cat) + '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1000');
+    if (!r.ok) return null;
+    var j = await r.json();
+    var files = ((j.query || {}).pages || []).filter(p => p.imageinfo && /jpeg|png/.test(p.imageinfo[0].mime));
+    var pick = files.find(p => p.imageinfo[0].width > p.imageinfo[0].height) || files[0];
+    if (!pick) return null;
+    var ii = pick.imageinfo[0];
+    return {
+      src: ii.thumburl || ii.url,
+      text: text || '',
+      url: ii.descriptionurl || 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(pick.title),
+      title: 'Wikimedia Commons',
+      commons: true
+    };
+  }
   function photoFor(trail, stop) {
-    var key = trail.id + ':' + stop.n;
+    var key = 'v2:' + trail.id + ':' + stop.n;
     if (photoCache[key]) return Promise.resolve(photoCache[key]);
     if (photoFor.busy[key]) return photoFor.busy[key];
     var job = (async () => {
       var p = null;
+      // 1. a specific Wikimedia Commons photo chosen for this landmark
+      if (stop.img) {
+        var nm = stop.img.replace(/ /g, '_');
+        p = {
+          src: 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(nm) + '?width=1000',
+          text: stop.d || '',
+          url: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(nm),
+          title: 'Wikimedia Commons',
+          commons: true
+        };
+      }
+      // 2. the first landscape photo in this landmark's Commons category
       try {
-        if (stop.w) p = await wikiSummary(stop.w);
+        if (!p && stop.cat) p = await commonsCat(stop.cat, stop.d);
+      } catch (e) {}
+      try {
+        if (!p && stop.w) {
+          p = await wikiSummary(stop.w);
+          if (p && stop.d) p.text = stop.d;
+        }
       } catch (e) {}
       try {
         if (!p) p = await wikiSearch(`${stop.n} ${trail.name.replace(/^The /, '')}`);
@@ -2268,12 +2316,13 @@ if (!Array.prototype.flat) Array.prototype.flat = function () {
       last = i === TRAIL.stops.length - 1;
     var head = unlock ? last ? 'Trail complete!' : i === 0 ? 'On the trail!' : 'Milestone unlocked!' : `Postcard ${i + 1} of ${TRAIL.stops.length}`;
     var by = who.length ? who.map(p => p.name).join(' & ') + (unlock ? last ? ' finished at ' : ' reached ' : ' · ') : '';
-    var text = photo && photo.text ? photo.text.slice(0, 260).replace(/\s+\S*$/, '') + (photo.text.length > 260 ? '…' : '') : '';
+    var raw = st.d || photo && photo.text || '',
+      text = raw ? raw.slice(0, 260).replace(/\s+\S*$/, '') + (raw.length > 260 ? '…' : '') : '';
     return `<div class="pc-photo">${photo ? `<img src="${esc(photo.src)}" alt="${esc(st.n)}">` : scene(TRAIL.id, true)}</div>
     <div class="pc-body"><p class="pc-k">${head}</p><h2>${esc(st.n)}</h2>
     <p class="pc-meta">${esc(by)}km ${st.km} of ${TRAIL.km} · ${st.el.toLocaleString('en-CA')} m · ${esc(TRAIL.name)}</p>
     ${text ? `<p class="pc-t">${esc(text)}</p>` : ''}
-    ${photo ? `<p class="pc-c">${photo.general ? 'Photo of the trail. ' : ''}Photo and text: <a href="${esc(photo.url)}" target="_blank" rel="noopener">Wikipedia, ${esc(photo.title)}</a></p>` : '<p class="pc-c">Photo loads when you\'re online.</p>'}
+    ${photo ? `<p class="pc-c">${photo.general ? 'Photo of the trail. ' : ''}${photo.commons ? `Photo: <a href="${esc(photo.url)}" target="_blank" rel="noopener">Wikimedia Commons</a> (free licence; tap for the photographer)` : `Photo and text: <a href="${esc(photo.url)}" target="_blank" rel="noopener">Wikipedia, ${esc(photo.title)}</a>`}</p>` : '<p class="pc-c">Photo loads when you\'re online.</p>'}
     <div class="row"><button class="btn go" id="pcOk">${unlock ? pcQueue.length ? `Collect · next (${pcQueue.length})` : 'Collect postcard' : 'Close'}</button></div></div>`;
   }
   function showPostcard(item, unlock) {
