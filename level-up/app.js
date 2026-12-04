@@ -2330,7 +2330,7 @@ if (!Array.prototype.flat) Array.prototype.flat = function () {
     var who = unlock ? FAMILY.filter(p => p.id === item.pid) : FAMILY.filter(p => reached(p.id)[item.i]);
     var box = $('pcBox');
     $('pc').classList.add('on');
-    var cached = photoCache[TRAIL.id + ':' + TRAIL.stops[item.i].n];
+    var cached = photoCache['v2:' + TRAIL.id + ':' + TRAIL.stops[item.i].n];
     box.innerHTML = postcardHTML(item.i, cached || null, who, unlock);
     if (!cached) photoFor(TRAIL, TRAIL.stops[item.i]).then(p => {
       if (pcOpen === item && p) box.innerHTML = postcardHTML(item.i, p, who, unlock);

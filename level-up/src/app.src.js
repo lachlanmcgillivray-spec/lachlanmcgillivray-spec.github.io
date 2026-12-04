@@ -915,7 +915,7 @@ function showPostcard(item, unlock) {
   pcOpen = item;
   const who = unlock ? FAMILY.filter(p => p.id === item.pid) : FAMILY.filter(p => reached(p.id)[item.i]);
   const box = $('pcBox'); $('pc').classList.add('on');
-  const cached = photoCache[TRAIL.id + ':' + TRAIL.stops[item.i].n];
+  const cached = photoCache['v2:' + TRAIL.id + ':' + TRAIL.stops[item.i].n];
   box.innerHTML = postcardHTML(item.i, cached || null, who, unlock);
   if (!cached) photoFor(TRAIL, TRAIL.stops[item.i]).then(p => { if (pcOpen === item && p) box.innerHTML = postcardHTML(item.i, p, who, unlock); });
 }
